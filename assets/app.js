@@ -1,10 +1,11 @@
-/* Economia e Strategia Aziendale · app di studio (riassunti, quiz, domande aperte, esercizi).
-   Nessuna dipendenza: i contenuti sono in assets/data.js (window.ESA), generato da build_site.py. */
+/* Economia e Strategia Aziendale · app di studio (riassunti, quiz, domande aperte, esercizi, prove d'esame).
+   Nessuna dipendenza: i contenuti sono in assets/data.js (window.ESA), generato da build/build.py. */
 {
 const D = window.ESA;
 const app = document.getElementById('app');
 const LETTERS = 'ABCDEF';
 let active = null; // quiz in corso, per la tastiera
+let tick = null;   // cronometro della prova casuale
 
 const store = {
   get(k, d) { try { const v = localStorage.getItem('esa:' + k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
@@ -12,12 +13,14 @@ const store = {
 };
 const pct = x => Math.round(x * 100) + '%';
 const shuffle = a => { const b = a.slice(); for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
-const chap = n => D.chapters.find(c => c.n === n);
-const mainCh = () => D.chapters.filter(c => !c.appendix);
+const chap = n => D.chapters.find(c => String(c.n) === String(n));
+const part = p => D.chapters.filter(c => (c.part || 1) === p);
+const chLabel = n => { const c = chap(n); return c ? c.label : 'Cap. ' + n; };
 const plural = (n, one, many) => n + ' ' + (n === 1 ? one : many);
 
 function setPage(html, title) {
   active = null;
+  if (tick) { clearInterval(tick); tick = null; }
   app.innerHTML = html;
   document.title = title ? title + ' · Economia e Strategia Aziendale' : 'Economia e Strategia Aziendale';
   window.scrollTo(0, 0);
@@ -33,40 +36,53 @@ function home() {
   const best = store.get('best', {});
   const row = c => {
     const b = best['cap-' + c.n];
+    const src = c.part === 2 ? c.book : 'Libro ' + c.book;
     return `<div class="lrow">
       <div class="lrow-n">${c.n}</div>
       <div class="lrow-t"><a href="#cap-${c.n}">${c.title}</a>
-        <div class="lrow-meta">Libro ${c.book} · ${plural(c.sections.length, 'schema', 'schemi')} · ${c.quiz.length} domande · ${c.open.length} aperte · ${plural(c.ex.length, 'esercizio', 'esercizi')}</div>
-        <div class="lrow-links"><a href="#cap-${c.n}">Riassunto</a><a href="#cap-${c.n}-quiz">Quiz</a><a href="#cap-${c.n}-aperte">Domande aperte</a><a href="#cap-${c.n}-esercizi">Esercizi</a></div>
+        <div class="lrow-meta">${src} · ${plural(c.sections.length, 'schema', 'schemi')} · ${c.quiz.length} domande · ${c.open.length} aperte · ${plural(c.ex.length, 'esercizio', 'esercizi')}</div>
+        <div class="lrow-links"><a href="#cap-${c.n}">Riassunto</a><a href="#cap-${c.n}-quiz">Quiz</a><a href="#cap-${c.n}-aperte">Domande aperte</a>${c.ex.length ? `<a href="#cap-${c.n}-esercizi">Esercizi</a>` : ''}</div>
       </div>
       <div class="score">${b == null ? 'quiz da fare' : `<b>${pct(b)}</b>miglior quiz`}<div class="bar"><i style="width:${b == null ? 0 : Math.round(b * 100)}%"></i></div></div>
     </div>`;
   };
-  const m = mainCh(), ax = D.chapters.filter(c => c.appendix);
-  const tried = m.filter(c => best['cap-' + c.n] != null);
+  const p1 = part(1), p2 = part(2), all = D.chapters;
+  const tried = all.filter(c => best['cap-' + c.n] != null);
   const avg = tried.length ? tried.reduce((s, c) => s + best['cap-' + c.n], 0) / tried.length : 0;
-  const nQ = m.reduce((s, c) => s + c.quiz.length, 0);
+  const nQ = all.reduce((s, c) => s + c.quiz.length, 0);
   const sim = store.get('sim', null);
+  const E = D.esame;
   setPage(`
-    <h1>Ripasso per l'esonero</h1>
-    <p class="lead">Per ogni capitolo del libro: il riassunto a schemi, un quiz con la spiegazione di ogni risposta, le domande aperte con una risposta breve da esame e gli esercizi svolti.</p>
+    <h1>Ripasso per l'esame</h1>
+    <p class="lead">Tutto il programma in un posto: per ogni capitolo il riassunto a schemi, un quiz con la spiegazione di ogni risposta, le domande aperte con la risposta da esame e gli esercizi svolti. Nella pagina <a href="#esame">Esame</a> trovi le ${E.prove.length} prove passate risolte, il metodo per gli esercizi e la teoria che esce più spesso.</p>
     <div class="home">
-      <section class="ledger" aria-label="Capitoli">
-        <div class="ledger-head"><span>Cap.</span><span>Argomento</span><span style="text-align:right">Quiz</span></div>
-        ${m.map(row).join('')}
-        <div class="ledger-sep">Appendice · capitoli 9 e 10, non in programma per l'esonero</div>
-        ${ax.map(row).join('')}
-      </section>
+      <div class="ledgers">
+        <section class="ledger" aria-label="Prima parte: il bilancio">
+          <div class="ledger-part">Parte prima · <b>Il bilancio</b> <span>Anthony, Hawkins, Macrì, Merchant, <i>Il Bilancio</i></span></div>
+          <div class="ledger-head"><span>Cap.</span><span>Argomento</span><span style="text-align:right">Quiz</span></div>
+          ${p1.map(row).join('')}
+        </section>
+        <section class="ledger" aria-label="Seconda parte: la gestione strategica">
+          <div class="ledger-part">Parte seconda · <b>La gestione strategica</b> <span>Caroli, <i>Economia e gestione sostenibile delle imprese</i>, e slide delle lezioni</span></div>
+          <div class="ledger-head"><span>Mod.</span><span>Argomento</span><span style="text-align:right">Quiz</span></div>
+          ${p2.map(row).join('')}
+        </section>
+      </div>
       <aside class="side">
+        <div class="panel accent">
+          <h3>Preparazione all'esame</h3>
+          <p>Le ${E.prove.length} prove dal 2021 al 2026 svolte passo per passo, il metodo per ogni tipo di esercizio, le ${E.teoria.length} domande di teoria più frequenti e una prova casuale da fare a tempo.</p>
+          <div class="btns"><a class="btn solid" href="#esame">Vai all'esame</a><a class="btn" href="#esame-prova">Prova casuale</a></div>
+        </div>
         <div class="panel">
-          <h3>Simulazione d'esonero</h3>
-          <p>Domande casuali da tutti i capitoli in programma (1–8 e 11), distribuite in modo uniforme, con il punteggio per capitolo alla fine.</p>
+          <h3>Simulazione a quiz</h3>
+          <p>Domande a risposta multipla pescate a rotazione da tutti i capitoli della parte che scegli, con il punteggio per capitolo alla fine.</p>
           ${sim ? `<p class="muted">Ultima simulazione: <b>${sim.ok}/${sim.n}</b> (${pct(sim.ok / sim.n)})</p>` : ''}
-          <a class="btn solid" href="#simulazione">Inizia una simulazione</a>
+          <a class="btn" href="#simulazione">Inizia una simulazione</a>
         </div>
         <div class="panel">
           <h3>I tuoi progressi</h3>
-          <div class="stat"><div><b>${tried.length}/${m.length}</b>capitoli con il quiz fatto</div><div><b>${tried.length ? pct(avg) : '–'}</b>media dei migliori</div><div><b>${nQ}</b>domande in programma</div></div>
+          <div class="stat"><div><b>${tried.length}/${all.length}</b>capitoli con il quiz fatto</div><div><b>${tried.length ? pct(avg) : '–'}</b>media dei migliori</div><div><b>${nQ}</b>domande a quiz</div></div>
           <p class="muted" style="font-size:14px;margin:0">I punteggi restano salvati solo in questo browser.</p>
         </div>
         <div class="panel">
@@ -91,22 +107,22 @@ function chapter(n, tab) {
   const tabs = [['riassunto', 'Riassunto', c.sections.length], ['quiz', 'Quiz', c.quiz.length], ['aperte', 'Domande aperte', c.open.length], ['esercizi', 'Esercizi', c.ex.length]];
   const href = t => `#cap-${n}${t === 'riassunto' ? '' : '-' + t}`;
   const tabName = tabs.find(t => t[0] === tab)[1];
+  const p2 = c.part === 2;
   setPage(`
-    <div class="crumb"><a href="#home">Capitoli</a> › Capitolo ${n} · Libro ${c.book}</div>
+    <div class="crumb"><a href="#home">Capitoli</a> › ${p2 ? 'Parte seconda · La gestione strategica · ' + c.book : 'Parte prima · Il bilancio · capitolo ' + n + ' · libro ' + c.book}</div>
     <div class="ch-head">
       <h1>${c.n}. ${c.title}</h1>
-      ${c.appendix ? '<span class="flag">Appendice · non in programma per l\'esonero</span>' : ''}
-      <div class="inbrief"><b>Il capitolo in breve.</b> ${c.intro}</div>
+      <div class="inbrief"><b>${p2 ? 'Il modulo' : 'Il capitolo'} in breve.</b> ${c.intro}</div>
     </div>
     <nav class="tabs" aria-label="Contenuti del capitolo">${tabs.map(([k, t, k2]) => `<a class="tab${k === tab ? ' on' : ''}" href="${href(k)}">${t}<small>${k2}</small></a>`).join('')}</nav>
     <div id="pane"></div>
     <div class="pager">
-      ${prev ? `<a class="btn" href="#cap-${prev.n}${tab === 'riassunto' ? '' : '-' + tab}">← Cap. ${prev.n}</a>` : '<span></span>'}
-      ${next ? `<a class="btn" href="#cap-${next.n}${tab === 'riassunto' ? '' : '-' + tab}">Cap. ${next.n} →</a>` : '<span></span>'}
-    </div>`, `Cap. ${n} · ${tabName}`);
+      ${prev ? `<a class="btn" href="#cap-${prev.n}${tab === 'riassunto' ? '' : '-' + tab}">← ${prev.label}</a>` : '<span></span>'}
+      ${next ? `<a class="btn" href="#cap-${next.n}${tab === 'riassunto' ? '' : '-' + tab}">${next.label} →</a>` : '<span></span>'}
+    </div>`, `${c.label} · ${tabName}`);
   const pane = document.getElementById('pane');
   if (tab === 'riassunto') summary(c, pane);
-  else if (tab === 'quiz') quiz(pane, c.quiz.map(q => Object.assign({ ch: c.n }, q)), { key: 'cap-' + n, title: `Quiz · capitolo ${n}`, back: `#cap-${n}` });
+  else if (tab === 'quiz') quiz(pane, c.quiz.map(q => Object.assign({ ch: c.n }, q)), { key: 'cap-' + n, title: `Quiz · ${c.label}`, back: `#cap-${n}` });
   else if (tab === 'aperte') openQs(c, pane);
   else exercises(c, pane);
 }
@@ -117,7 +133,7 @@ function summary(c, pane) {
     <div class="scroll" style="display:flex;gap:6px;margin:-8px 0 24px">${c.sections.map(s => `<button class="btn" data-go="s-${s.code}" style="min-height:36px;padding:4px 10px;flex:none">${s.code}</button>`).join('')}</div>
     ${c.sections.map(s => `
       <section class="secblock" id="s-${s.code}">
-        <div class="sec-h"><h2><span class="code">${s.code}</span>${s.title}</h2><span class="book">Libro pp. ${s.book}</span></div>
+        <div class="sec-h"><h2><span class="code">${s.code}</span>${s.title}</h2><span class="book">${c.part === 2 ? s.book : 'Libro pp. ' + s.book}</span></div>
         <p class="sec-intro">${s.intro}</p>
         <div class="scroll">${s.html}</div>
       </section>`).join('')}`;
@@ -152,7 +168,8 @@ function openQs(c, pane) {
 
 function exercises(c, pane) {
   pane.innerHTML = `
-    <p class="lead" style="font-size:16px">Esercizi costruiti sul modello degli esempi del libro. Risolvili su carta, poi confronta con la soluzione passo per passo.</p>
+    <p class="lead" style="font-size:16px">Esercizi costruiti sul modello degli esempi del libro e delle prove d'esame. Risolvili su carta, poi confronta con la soluzione passo per passo.</p>
+    ${c.ex.length ? '' : '<p class="muted">Per questo modulo non ci sono esercizi numerici: allenati con le domande aperte.</p>'}
     <div class="list">${c.ex.map((x, i) => `<article class="qa"><h3><span class="num">${i + 1}.</span>${x.t}</h3>
       <div class="text">${x.text}</div>
       <details><summary>Mostra la soluzione</summary><div class="sol">${x.sol}</div></details></article>`).join('')}</div>`;
@@ -170,7 +187,7 @@ function quiz(box, questions, opt) {
       <div class="qtop"><span>Domanda ${st.i + 1} di ${N}</span><span>${okCount()} giuste finora</span></div>
       <div class="qprog"><i style="width:${(st.i / N) * 100}%"></i></div>
       <div class="card">
-        ${opt.mixed ? `<span class="qtag">Capitolo ${q.ch}</span>` : ''}
+        ${opt.mixed ? `<span class="qtag">${chLabel(q.ch)}</span>` : ''}
         <p class="qtext">${q.q}</p>
         <div class="opts">${q.order.map((oi, k) => `<button class="opt" data-o="${oi}"><span class="k">${LETTERS[k]}</span><span>${q.o[oi]}</span></button>`).join('')}</div>
         <div id="fb"></div>
@@ -210,9 +227,9 @@ function quiz(box, questions, opt) {
     if (opt.mixed) {
       const by = {};
       st.qs.forEach((q, i) => { by[q.ch] = by[q.ch] || [0, 0]; by[q.ch][1]++; if (st.ans[i].ok) by[q.ch][0]++; });
-      breakdown = `<h2>Per capitolo</h2><div class="breakdown">${Object.keys(by).sort((a, b) => a - b).map(k => {
+      breakdown = `<h2>Per capitolo</h2><div class="breakdown">${Object.keys(by).sort((a, b) => D.chapters.indexOf(chap(a)) - D.chapters.indexOf(chap(b))).map(k => {
         const [g, t] = by[k];
-        return `<div><a href="#cap-${k}">Capitolo ${k}</a><div class="bar" style="margin:0"><i style="width:${(g / t) * 100}%;background:${g / t >= 0.6 ? 'var(--ok)' : 'var(--red)'}"></i></div><span>${g}/${t}</span></div>`;
+        return `<div><a href="#cap-${k}">${chLabel(k)}</a><div class="bar" style="margin:0"><i style="width:${(g / t) * 100}%;background:${g / t >= 0.6 ? 'var(--ok)' : 'var(--red)'}"></i></div><span>${g}/${t}</span></div>`;
       }).join('')}</div>`;
     }
     box.innerHTML = `<div class="qwrap result">
@@ -229,7 +246,7 @@ function quiz(box, questions, opt) {
       ${breakdown}
       ${wrong.length ? `<h2>Da rivedere</h2><div class="review">${wrong.map(q => {
         const a = st.ans[st.qs.indexOf(q)];
-        return `<div class="item">${opt.mixed ? `<span class="qtag">Capitolo ${q.ch}</span>` : ''}<p><b>${q.q}</b></p>
+        return `<div class="item">${opt.mixed ? `<span class="qtag">${chLabel(q.ch)}</span>` : ''}<p><b>${q.q}</b></p>
           <p style="color:var(--red)">Hai risposto: ${q.o[a.o]}</p><p style="color:var(--ok)">Corretta: ${q.o[q.a]}</p><p class="muted">${q.e}</p></div>`;
       }).join('')}</div>` : '<p>Nessun errore.</p>'}
     </div>`;
@@ -259,24 +276,25 @@ document.addEventListener('keydown', e => {
 /* ---------- simulazione ---------- */
 function simSetup() {
   navOn('simulazione');
-  let n = 20, appx = false;
+  let n = 20, which = store.get('simpart', 1);
   setPage(`
-    <h1>Simulazione d'esonero</h1>
-    <p class="lead">Domande pescate a rotazione da tutti i capitoli, così ogni capitolo è rappresentato. Alla fine trovi il punteggio per capitolo e la spiegazione di ogni errore.</p>
+    <h1>Simulazione a quiz</h1>
+    <p class="lead">Domande pescate a rotazione da tutti i capitoli della parte scelta, così ogni capitolo è rappresentato. Alla fine trovi il punteggio per capitolo e la spiegazione di ogni errore. Per esercitarti sugli esercizi scritti usa la <a href="#esame-prova">prova casuale</a>.</p>
     <div class="setup panel">
+      <div><b>Parte del programma</b><div class="seg" id="segp" style="margin-top:8px">${[[1, 'Il bilancio'], [2, 'La gestione strategica'], [0, 'Tutto']].map(([v, t]) => `<button data-p="${v}" class="${v === which ? 'on' : ''}">${t}</button>`).join('')}</div></div>
       <div><b>Numero di domande</b><div class="seg" id="seg" style="margin-top:8px">${[10, 20, 30, 45].map(v => `<button data-n="${v}" class="${v === n ? 'on' : ''}">${v}</button>`).join('')}</div></div>
-      <label class="check"><input type="checkbox" id="appx"> Includi i capitoli 9 e 10 (appendice)</label>
       <div><button class="btn solid" id="go">Inizia</button></div>
     </div>
     <div id="simbox"></div>`, 'Simulazione');
-  document.getElementById('seg').addEventListener('click', e => {
+  const seg = (id, attr, set) => document.getElementById(id).addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
-    n = +b.dataset.n;
-    document.querySelectorAll('#seg button').forEach(x => x.classList.toggle('on', x === b));
+    set(+b.dataset[attr]);
+    document.querySelectorAll(`#${id} button`).forEach(x => x.classList.toggle('on', x === b));
   });
-  document.getElementById('appx').addEventListener('change', e => { appx = e.target.checked; });
+  seg('seg', 'n', v => { n = v; });
+  seg('segp', 'p', v => { which = v; store.set('simpart', v); });
   document.getElementById('go').addEventListener('click', () => {
-    const pools = D.chapters.filter(c => appx || !c.appendix).map(c => shuffle(c.quiz.map(q => Object.assign({ ch: c.n }, q))));
+    const pools = D.chapters.filter(c => !which || (c.part || 1) === which).map(c => shuffle(c.quiz.map(q => Object.assign({ ch: c.n }, q))));
     const picked = [];
     for (let r = 0; picked.length < n && pools.some(p => p.length); r++) pools.forEach(p => { if (p.length && picked.length < n) picked.push(p.pop()); });
     document.querySelector('.setup').remove();
@@ -312,14 +330,186 @@ function mappa() {
     <p class="lead">${D.map.intro}</p>
     ${D.map.html}
     <h2>Vai a un capitolo</h2>
-    <div class="btns">${D.chapters.map(c => `<a class="btn" href="#cap-${c.n}">Cap. ${c.n}</a>`).join('')}</div>`, 'Mappa');
+    <div class="btns">${D.chapters.map(c => `<a class="btn" href="#cap-${c.n}">${c.label}</a>`).join('')}</div>`, 'Mappa');
+}
+
+/* ---------- pagina dell'esame: come è fatto, metodo, prove passate, teoria, aula, prova casuale ---------- */
+const ESAME_TABS = [['', 'Come è fatto'], ['metodo', 'Metodo'], ['prove', 'Prove passate'], ['teoria', 'Teoria'], ['aula', 'In aula'], ['prova', 'Prova casuale']];
+const thById = id => D.esame.teoria.find(t => t.id === id);
+const tagChips = tags => tags.map(t => `<span class="tchip">${D.esame.tags[t] || t}</span>`).join('');
+
+function usciteTeoria() {
+  const u = {};
+  D.esame.prove.forEach(p => p.items.forEach(it => { if (it.k === 'th') (u[it.ref] = u[it.ref] || []).push(p.data); }));
+  return u;
+}
+
+function freq() {
+  const E = D.esame, by = {};
+  E.prove.forEach(p => {
+    const seen = new Set();
+    p.items.forEach(it => it.tags.forEach(t => seen.add(t)));
+    seen.forEach(t => { by[t] = (by[t] || 0) + 1; });
+  });
+  return Object.keys(E.tags).filter(t => by[t]).sort((a, b) => by[b] - by[a]).map(t => [t, by[t]]);
+}
+
+function esame(tab) {
+  navOn('esame');
+  const E = D.esame;
+  const counts = { prove: E.prove.length, teoria: E.teoria.length, aula: E.aula.length, metodo: E.metodo.length };
+  const name = ESAME_TABS.find(t => t[0] === tab)[1];
+  setPage(`
+    <div class="crumb"><a href="#home">Capitoli</a> › Esame</div>
+    <h1 style="margin-top:6px">Preparazione all'esame</h1>
+    <nav class="tabs" aria-label="Sezioni dell'esame">${ESAME_TABS.map(([k, t]) => `<a class="tab${k === tab ? ' on' : ''}" href="#esame${k ? '-' + k : ''}">${t}${counts[k] ? `<small>${counts[k]}</small>` : ''}</a>`).join('')}</nav>
+    <div id="pane"></div>`, 'Esame · ' + name);
+  const pane = document.getElementById('pane');
+  ({ '': exIntro, metodo: exMetodo, prove: exProve, teoria: exTeoria, aula: exAula, prova: exProva })[tab](pane);
+}
+
+function exIntro(pane) {
+  const E = D.esame, f = freq(), N = E.prove.length;
+  const nEs = E.prove.reduce((s, p) => s + p.items.filter(i => i.k === 'es').length, 0);
+  const nTh = E.prove.reduce((s, p) => s + p.items.filter(i => i.k === 'th').length, 0);
+  pane.innerHTML = `
+    <div class="exgrid">
+      <div>
+        <p class="lead">Le ${N} prove disponibili (dicembre 2021 – luglio 2026) hanno sempre la stessa forma: <b>4–6 domande</b> da svolgere per iscritto, in media ${(nEs / N).toFixed(1).replace('.', ',')} <b>esercizi numerici</b> e ${(nTh / N).toFixed(1).replace('.', ',')} <b>domande di teoria</b>. Gli esercizi partono quasi sempre da uno stato patrimoniale o da qualche indice e chiedono di lavorare a ritroso; la teoria chiede di spiegare un principio, una classificazione o un metodo.</p>
+        <div class="callout"><b>Attenzione alla seconda parte.</b> In tutte le ${N} prove le domande riguardano solo il bilancio, ma il programma comprende anche la gestione strategica (SWOT, catena del valore, cinque forze, gruppi strategici, vantaggio competitivo, strategie competitive, alleanze e crescita). Studiala con i moduli <a href="#cap-S1">S1–S8</a> e chiedi al docente se nella tua prova ci sarà una domanda di strategia.</div>
+        <h2>Che cosa esce più spesso</h2>
+        <p class="muted" style="margin-top:-6px">Numero di prove, su ${N}, in cui l'argomento compare almeno una volta. Tocca un argomento per vedere le domande.</p>
+        <div class="freq">${f.map(([t, k]) => `<a href="#esame-prove" data-tag="${t}"><span>${E.tags[t]}</span><span class="bar"><i style="width:${(k / N) * 100}%"></i></span><b>${k}/${N}</b></a>`).join('')}</div>
+      </div>
+      <aside class="side">
+        <div class="panel">
+          <h3>Un piano in quattro passi</h3>
+          <ol class="steps">
+            <li><a href="#esame-metodo">Metodo</a>: le procedure per i ${E.metodo.length} tipi di esercizio, con le scritture che escono sempre.</li>
+            <li><a href="#esame-prove">Prove passate</a>: rifai le ${N} prove senza guardare, poi confronta la soluzione.</li>
+            <li><a href="#esame-teoria">Teoria</a>: le ${E.teoria.length} domande uscite, con la risposta modello; segna quelle che sai.</li>
+            <li><a href="#esame-prova">Prova casuale</a>: una prova nuova mescolando domande vere, a tempo.</li>
+          </ol>
+        </div>
+        <div class="panel">
+          <h3>Convenzioni del docente</h3>
+          <p style="margin:0">ROE = RN / CN · ROCE = (RN + OF(1 − t)) / (DF + CN) · ROI = UO / CI prima delle imposte · CI = CCNO + immobilizzazioni nette · CCNO = attività correnti − debiti di regolamento (TFR compreso) · liquidità = AC / PC. Riepilogo nel <a href="#cap-11">capitolo 11, sezione 11E</a> e nel <a href="#formulario">formulario</a>.</p>
+        </div>
+      </aside>
+    </div>`;
+  pane.querySelectorAll('.freq a').forEach(a => a.addEventListener('click', () => store.set('etag', a.dataset.tag)));
+}
+
+function exMetodo(pane) {
+  const E = D.esame;
+  pane.innerHTML = `<p class="lead" style="font-size:16px">Le procedure da seguire per ogni tipo di esercizio, ricavate dalle prove passate e dalle esercitazioni in aula.</p>
+    <div class="scroll" style="display:flex;gap:6px;margin:-4px 0 24px;flex-wrap:wrap">${E.metodo.map((m, i) => `<button class="btn" data-go="m-${i}" style="min-height:36px;padding:4px 10px;flex:none">${m.t}</button>`).join('')}</div>
+    ${E.metodo.map((m, i) => `<section class="secblock" id="m-${i}"><div class="sec-h"><h2><span class="code">${i + 1}</span>${m.t}</h2></div><div class="scroll">${m.html}</div></section>`).join('')}`;
+  pane.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => document.getElementById(b.dataset.go).scrollIntoView({ behavior: 'smooth' })));
+}
+
+function itemHtml(it, num, src) {
+  if (it.k === 'th') {
+    const t = thById(it.ref);
+    return `<article class="qa"><h3><span class="num">${num}.</span>${it.t}</h3>
+      <div class="meta">Teoria · ${tagChips(it.tags)}</div>
+      <details><summary>Mostra la risposta modello</summary><div class="ans">${t.r}<p class="muted" style="margin:10px 0 0;font-family:var(--sans);font-size:14px">Ripassa: <a href="#cap-${t.cap}">${chLabel(t.cap)}</a>${src ? ' · ' + src : ''}</p></div></details></article>`;
+  }
+  return `<article class="qa"><h3><span class="num">${num}.</span>${it.t}</h3>
+    <div class="meta">Esercizio · ${tagChips(it.tags)}</div>
+    <div class="text">${it.text}</div>
+    <details><summary>Mostra la soluzione</summary><div class="sol">${it.sol}${src ? `<p class="muted" style="margin:10px 0 0;font-size:14px">${src}</p>` : ''}</div></details></article>`;
+}
+
+function exProve(pane) {
+  const E = D.esame;
+  let tag = store.get('etag', '');
+  store.set('etag', '');
+  const used = new Set(); E.prove.forEach(p => p.items.forEach(i => i.tags.forEach(t => used.add(t))));
+  const draw = () => {
+    const list = E.prove.map(p => {
+      const its = p.items.map((it, i) => [it, i]).filter(([it]) => !tag || it.tags.includes(tag));
+      if (!its.length) return '';
+      return `<section class="exam"><h2>${p.data}</h2>${p.nota ? `<p class="muted" style="margin:-6px 0 10px;font-size:14px">${p.nota}</p>` : ''}
+        <div class="list">${its.map(([it, i]) => itemHtml(it, i + 1)).join('')}</div></section>`;
+    }).join('');
+    pane.querySelector('#plist').innerHTML = list;
+    pane.querySelectorAll('.chips button').forEach(b => b.classList.toggle('on', b.dataset.t === tag));
+  };
+  pane.innerHTML = `<p class="lead" style="font-size:16px">Le tracce sono riscritte con parole nostre, con gli stessi dati; ogni esercizio ha la soluzione passo per passo, ogni domanda di teoria la risposta modello. Quando il testo è ambiguo o i dati non quadrano, la soluzione lo dice e mostra le alternative.</p>
+    <div class="chips" role="group" aria-label="Filtra per argomento"><button data-t="">Tutte</button>${Object.keys(E.tags).filter(t => used.has(t)).map(t => `<button data-t="${t}">${E.tags[t]}</button>`).join('')}</div>
+    <div id="plist"></div>`;
+  pane.querySelector('.chips').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; tag = b.dataset.t; draw(); });
+  draw();
+}
+
+function exTeoria(pane) {
+  const E = D.esame, u = usciteTeoria(), self = store.get('eself', {});
+  const T = E.teoria.slice().sort((a, b) => (u[b.id] || []).length - (u[a.id] || []).length);
+  const count = () => `La sai: <b>${T.filter(t => self[t.id] === 'y').length}</b> · da ripassare: <b>${T.filter(t => self[t.id] === 'n').length}</b> · su ${T.length}`;
+  pane.innerHTML = `<p class="lead" style="font-size:16px">Le domande di teoria uscite, dalla più frequente. La risposta modello è scritta come andrebbe scritta all'esame: definizione, come funziona, un esempio, le conseguenze.</p>
+    <p class="muted" id="selfcount">${count()}</p>
+    <div class="list">${T.map((t, i) => {
+      const d = u[t.id] || [], v = self[t.id];
+      return `<article class="qa"><h3><span class="num">${i + 1}.</span>${t.q}</h3>
+        <div class="meta">${d.length ? `Uscita ${d.length === 1 ? 'una volta' : d.length + ' volte'}: ${d.join(', ')}` : 'Collegata agli esercizi'} · <a href="#cap-${t.cap}">${chLabel(t.cap)}</a></div>
+        <details><summary>Mostra la risposta modello</summary><div class="ans">${t.r}</div></details>
+        <div class="self" data-k="${t.id}"><button class="y${v === 'y' ? ' on' : ''}" data-v="y">La so</button><button class="n${v === 'n' ? ' on' : ''}" data-v="n">Da ripassare</button></div></article>`;
+    }).join('')}</div>`;
+  pane.querySelectorAll('.self').forEach(g => g.addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    const k = g.dataset.k, v = b.dataset.v;
+    self[k] = self[k] === v ? undefined : v;
+    store.set('eself', self);
+    g.querySelectorAll('button').forEach(x => x.classList.toggle('on', x.dataset.v === self[k]));
+    document.getElementById('selfcount').innerHTML = count();
+  }));
+}
+
+function exAula(pane) {
+  pane.innerHTML = `<p class="lead" style="font-size:16px">Gli esercizi svolti a lezione, riscritti e risolti per intero (dove il foglio della lezione era incompleto o conteneva un errore, la soluzione è corretta qui).</p>
+    <div class="list">${D.esame.aula.map((it, i) => itemHtml(it, i + 1)).join('')}</div>`;
+}
+
+function exProva(pane) {
+  const E = D.esame;
+  const pool = [];
+  E.prove.forEach(p => p.items.forEach(it => { if (it.k === 'es') pool.push([it, 'Dalla prova del ' + p.data]); }));
+  E.aula.forEach(it => pool.push([it, 'Dalle esercitazioni in aula']));
+  (E.extra || []).forEach(it => pool.push([it, it.src]));
+  const slots = [['indici', 'sp'], ['scritture', 'crediti'], ['cespiti', 'rimanenze'], ['ce']];
+  const make = () => {
+    const used = new Set(), out = [];
+    slots.forEach(s => {
+      const c = shuffle(pool.filter(([it]) => !used.has(it) && it.tags.some(t => s.includes(t))));
+      if (c.length) { used.add(c[0][0]); out.push(c[0]); }
+    });
+    const u = usciteTeoria();
+    shuffle(E.teoria).slice(0, 2).forEach(t => out.push([{ k: 'th', ref: t.id, tags: t.tags, t: t.q }, u[t.id] ? 'Uscita il ' + u[t.id].join(', ') : '']));
+    return out;
+  };
+  const draw = () => {
+    if (tick) { clearInterval(tick); tick = null; }
+    const items = make(), t0 = Date.now();
+    pane.querySelector('#pbox').innerHTML = `<div class="ptop"><span><b>${items.length} domande</b> · tempo consigliato 90 minuti</span><span class="clock" id="clock">0:00</span></div>
+      <div class="list">${items.map(([it, src], i) => itemHtml(it, i + 1, src)).join('')}</div>`;
+    const clock = pane.querySelector('#clock');
+    tick = setInterval(() => { const s = Math.floor((Date.now() - t0) / 1000); clock.textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; clock.classList.toggle('late', s > 5400); }, 1000);
+  };
+  pane.innerHTML = `<p class="lead" style="font-size:16px">Una prova nuova ogni volta: un esercizio sugli indici o sullo stato patrimoniale, uno sulle scritture, uno su immobilizzazioni o rimanenze, uno sul conto economico e due domande di teoria, pescati dalle prove vere, dalle esercitazioni in aula e dagli esercizi dei capitoli. Scrivi le risposte su carta, poi apri le soluzioni.</p>
+    <div class="btns" style="margin-bottom:18px"><button class="btn solid" id="gen">Genera un'altra prova</button></div>
+    <div id="pbox"></div>`;
+  pane.querySelector('#gen').addEventListener('click', draw);
+  draw();
 }
 
 /* ---------- instradamento sull'hash (#home, #cap-3, #cap-3-quiz, #simulazione…) ---------- */
 function route() {
   const h = decodeURIComponent(location.hash.slice(1)) || 'home';
-  const m = h.match(/^cap-(\d+)(?:-(quiz|aperte|esercizi))?$/);
-  if (m) return chapter(+m[1], m[2] || 'riassunto');
+  const m = h.match(/^cap-(S?\d+)(?:-(quiz|aperte|esercizi))?$/);
+  if (m) return chapter(m[1], m[2] || 'riassunto');
+  const e = h.match(/^esame(?:-(metodo|prove|teoria|aula|prova))?$/);
+  if (e) return esame(e[1] || '');
   if (h === 'simulazione') return simSetup();
   if (h === 'formulario') return formulario();
   if (h === 'mappa') return mappa();

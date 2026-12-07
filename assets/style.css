@@ -90,7 +90,7 @@ h2{font-size:22px;line-height:1.2;margin:36px 0 12px}
 .ch-head h1{margin-top:6px}
 .flag{display:inline-block;font-size:13px;font-weight:600;color:light-dark(#6b4a00,#f2d48a);background:var(--def-bg);border:1px solid var(--def-bd);border-radius:6px;padding:2px 8px;margin-bottom:10px}
 .inbrief{border-left:5px solid var(--navy);background:var(--paper);padding:14px 18px;border-radius:0 8px 8px 0;font-family:var(--serif);font-size:16.5px;line-height:1.6;max-width:880px}
-.tabs{display:flex;gap:4px;overflow-x:auto;border-bottom:2px solid var(--line);margin:24px 0 20px;position:sticky;top:56px;background:var(--bg);z-index:3}
+.tabs{display:flex;gap:4px;overflow-x:auto;overflow-y:hidden;border-bottom:2px solid var(--line);margin:24px 0 20px;position:sticky;top:56px;background:var(--bg);z-index:3}
 .tab{flex:none;padding:12px 16px;min-height:44px;border:0;border-bottom:3px solid transparent;margin-bottom:-2px;background:none;color:var(--muted);font-weight:600;text-decoration:none;font-size:15px}
 .tab.on{color:var(--navy);border-bottom-color:var(--red)}
 .tab small{font-weight:500;color:var(--muted);margin-left:4px}
@@ -212,3 +212,63 @@ summary{cursor:pointer;font-weight:600;color:var(--navy);min-height:32px;display
 .frac span:first-child{border-bottom:1px solid currentColor;padding:0 4px 1px}
 .frac span:last-child{padding:1px 4px 0}
 .search{width:100%;max-width:420px;min-height:44px;font-size:16px;padding:8px 12px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);margin-bottom:14px}
+
+/* home a due parti */
+.ledgers{display:grid;gap:20px}
+.ledger-part{padding:12px 16px 10px;background:var(--paper);border-bottom:1px solid var(--line);font-size:15px;color:var(--navy)}
+.ledger-part b{font-size:18px}
+.ledger-part span{display:block;font-size:13px;color:var(--muted);margin-top:2px}
+.panel.accent{background:var(--sec-bg);border-color:var(--sec-bd)}
+
+/* tabelle negli schemi e nelle soluzioni */
+.mtab{width:100%;min-width:420px;border-collapse:collapse;font-size:14.5px;margin:10px 0;background:var(--bg)}
+.mtab th,.mtab td{padding:6px 10px;border:1px solid var(--line);text-align:left;vertical-align:top}
+.mtab thead th{background:var(--sec-bg);color:var(--navy);font-weight:650}
+.mtab td:nth-child(2),.mtab td:nth-child(4){font-variant-numeric:tabular-nums}
+.sol .mtab td:nth-child(2),.sol .mtab td:nth-child(4){text-align:right;white-space:nowrap}
+.mtab tfoot td{font-weight:650;background:var(--paper)}
+/* scritture in partita doppia */
+.jtab{min-width:360px;border-collapse:collapse;font-size:14.5px;margin:8px 0 12px;background:var(--bg)}
+.jtab th,.jtab td{padding:4px 12px;border-bottom:1px solid var(--line);text-align:left}
+.jtab thead th{font-size:12.5px;color:var(--muted);font-weight:600;border-bottom:1.5px solid var(--navy)}
+.jtab th:nth-child(n+2),.jtab td.num{text-align:right;width:90px;font-variant-numeric:tabular-nums;color:var(--ink);margin:0}
+.jtab tr.av td:first-child{padding-left:36px;font-style:italic}
+/* conti a T */
+.tgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px;margin:12px 0}
+.tacc{border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:8px 10px;font-size:14px;font-variant-numeric:tabular-nums}
+.tname{text-align:center;font-weight:650;padding-bottom:4px;border-bottom:2px solid var(--ink)}
+.tcols{display:grid;grid-template-columns:1fr 1fr}
+.tcols>div{padding:4px 6px;min-height:40px}
+.tcols .td{border-right:2px solid var(--ink)}
+.tcols .ta{text-align:right}
+.tcols small{display:block;font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.tcols>div>div{display:flex;flex-wrap:wrap;gap:0 6px;align-items:baseline}
+.tcols .ta>div{justify-content:flex-end}
+.tcols i{color:var(--muted);font-size:12px}
+.tsaldo{border-top:1px dashed var(--line);margin-top:4px;padding-top:4px;text-align:center;font-weight:600;font-size:13px}
+
+/* pagina esame */
+.etag{display:inline-block;font-size:12px;font-weight:700;color:#fff;background:var(--red);border-radius:4px;padding:1px 6px;margin-right:8px;vertical-align:2px;font-family:var(--sans)}
+.exgrid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:28px;align-items:start}
+@media (max-width:860px){.exgrid{grid-template-columns:minmax(0,1fr)}}
+.callout{border-left:5px solid var(--def-bd);background:var(--def-bg);padding:12px 16px;border-radius:0 8px 8px 0;font-size:15.5px;max-width:880px}
+.freq{display:grid;gap:4px;max-width:720px}
+.freq a{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) 52px;gap:12px;align-items:center;padding:7px 10px;border-radius:7px;color:var(--ink);text-decoration:none;font-size:15px}
+.freq a:hover{background:var(--paper)}
+.freq .bar{margin:0;height:10px}
+.freq .bar i{background:var(--navy)}
+.freq b{text-align:right;font-variant-numeric:tabular-nums}
+.steps{margin:0;padding-left:20px}
+.steps li{margin:0 0 8px}
+.meta{font-size:13px;color:var(--muted);margin:-2px 0 10px;display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center}
+.tchip{display:inline-block;font-size:12px;font-weight:600;color:var(--navy);background:var(--sec-bg);border-radius:4px;padding:1px 6px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 20px}
+.chips button{min-height:36px;padding:5px 12px;border:1.5px solid var(--line);border-radius:18px;background:var(--bg);color:var(--ink);font-size:14px;cursor:pointer}
+.chips button.on{border-color:var(--navy);background:var(--sec-bg);color:var(--navy);font-weight:600}
+.exam{margin:0 0 32px}
+.exam h2{margin:0 0 12px;padding-bottom:6px;border-bottom:2px solid var(--navy)}
+.ptop{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;max-width:880px;margin-bottom:12px;padding:10px 14px;border:1.5px solid var(--navy);border-radius:10px;background:var(--paper)}
+.clock{font-size:22px;font-weight:700;color:var(--navy);font-variant-numeric:tabular-nums}
+.clock.late{color:var(--red)}
+.sol p,.ans p{margin:8px 0}
+@media (max-width:600px){.tgrid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}.tacc{padding:6px 7px;font-size:13px}.tcols>div{padding:3px 4px}}
