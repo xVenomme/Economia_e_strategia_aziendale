@@ -133,7 +133,7 @@ function summary(c, pane) {
     <div class="scroll" style="display:flex;gap:6px;margin:-8px 0 24px">${c.sections.map(s => `<button class="btn" data-go="s-${s.code}" style="min-height:36px;padding:4px 10px;flex:none">${s.code}</button>`).join('')}</div>
     ${c.sections.map(s => `
       <section class="secblock" id="s-${s.code}">
-        <div class="sec-h"><h2><span class="code">${s.code}</span>${s.title}</h2><span class="book">${c.part === 2 ? s.book : 'Libro pp. ' + s.book}</span></div>
+        <div class="sec-h"><h2><span class="code">${s.code}</span>${s.title}</h2><span class="book">${c.part === 2 || !/^\d/.test(s.book) ? s.book : 'Libro pp. ' + s.book}</span></div>
         <p class="sec-intro">${s.intro}</p>
         <div class="scroll">${s.html}</div>
       </section>`).join('')}`;
