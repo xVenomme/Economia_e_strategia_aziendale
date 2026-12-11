@@ -227,6 +227,9 @@ summary{cursor:pointer;font-weight:600;color:var(--navy);min-height:32px;display
 .mtab td:nth-child(2),.mtab td:nth-child(4){font-variant-numeric:tabular-nums}
 .sol .mtab td:nth-child(2),.sol .mtab td:nth-child(4){text-align:right;white-space:nowrap}
 .mtab tfoot td{font-weight:650;background:var(--paper)}
+.mtab.nums td:not(:first-child),.mtab.nums th:not(:first-child){text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.mtab.nums td:first-child{white-space:nowrap}
+@media (max-width:600px){.mtab.nums{min-width:0;font-size:13px}.mtab.nums th,.mtab.nums td{padding:5px 6px}}
 /* scritture in partita doppia */
 .jtab{min-width:360px;border-collapse:collapse;font-size:14.5px;margin:8px 0 12px;background:var(--bg)}
 .jtab th,.jtab td{padding:4px 12px;border-bottom:1px solid var(--line);text-align:left}

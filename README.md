@@ -14,7 +14,7 @@ Per ogni capitolo o modulo:
 
 E in più:
 
-- **Esame**: com'è fatta la prova e che cosa esce più spesso, il metodo per ogni tipo di esercizio, le 12 prove passate (dicembre 2021 – luglio 2026) riscritte e risolte, la teoria uscita con le risposte modello, gli esercizi svolti in aula e una prova casuale a tempo;
+- **Esame**: com'è fatta la prova e che cosa esce più spesso, il metodo per ogni tipo di esercizio, le 13 prove passate (dicembre 2021 – dicembre 2026) riscritte e risolte, la teoria uscita con le risposte modello, gli esercizi svolti in aula e una prova casuale a tempo;
 - **Simulazione** a quiz su una parte o su tutto il programma;
 - **Formulario** di indici ed equazioni, con ricerca;
 - **Mappa** del programma.
