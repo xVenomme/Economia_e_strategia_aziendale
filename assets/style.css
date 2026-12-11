@@ -314,3 +314,21 @@ summary{cursor:pointer;font-weight:600;color:var(--navy);min-height:32px;display
 .docnotes li::marker{color:var(--red);font-weight:700}
 @media (max-width:600px){.doc{padding:14px 12px 10px}.doc-t{font-size:20px}}
 @media (max-width:600px){.dtab{min-width:0;font-size:12.5px}.dtab th,.dtab td{padding:3px 4px}.dtab td+td{width:auto}.dtab tr.l1 td:first-child{padding-left:12px}.dtab tr.l2 td:first-child{padding-left:22px}.dtab tr.dH td{padding-top:12px}}
+
+/* generatore di esercizi */
+.gans{margin:14px 0 6px;padding:12px 14px;border:1px dashed var(--wire);border-radius:8px;background:var(--paper)}
+.gans-h{font-weight:600;font-size:14px;margin-bottom:10px}
+.gans-h .muted{font-weight:400}
+.gfields{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px 18px;margin-bottom:12px}
+.gf{display:grid;grid-template-columns:minmax(0,1fr) 124px 3.1em 16px;align-items:center;gap:4px 6px;font-size:14px}
+.gu{color:var(--muted);font-size:13px}
+input.gin{width:100%;min-height:40px;padding:6px 8px;border:1.5px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);font:inherit;font-variant-numeric:tabular-nums;text-align:right}
+input.gin:focus-visible{outline:3px solid var(--red);outline-offset:1px}
+input.gin.ok{border-color:var(--ok);background:var(--ok-bg)}
+input.gin.ko{border-color:var(--red);background:var(--ko-bg)}
+.gmark{font-style:normal;font-weight:700;text-align:center}
+.gmark.ok{color:var(--ok)}
+.gmark.ko{color:var(--red)}
+.gval{grid-column:2/-1;font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+.gval::before{content:"soluzione: "}
+@media (max-width:600px){.gfields{grid-template-columns:minmax(0,1fr)}.gf{grid-template-columns:minmax(0,1fr) 110px 3.1em 16px}}

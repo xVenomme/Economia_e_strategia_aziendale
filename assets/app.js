@@ -71,8 +71,8 @@ function home() {
       <aside class="side">
         <div class="panel accent">
           <h3>Preparazione all'esame</h3>
-          <p>Le ${E.prove.length} prove dal 2021 al 2026 svolte passo per passo, il metodo per ogni tipo di esercizio, le ${E.teoria.length} domande di teoria più frequenti e una prova casuale da fare a tempo.</p>
-          <div class="btns"><a class="btn solid" href="#esame">Vai all'esame</a><a class="btn" href="#esame-prova">Prova casuale</a></div>
+          <p>Le ${E.prove.length} prove dal 2021 al 2026 svolte passo per passo, il metodo per ogni tipo di esercizio, le ${E.teoria.length} domande di teoria più frequenti e una prova casuale da fare a tempo, più un generatore di esercizi con numeri sempre nuovi.</p>
+          <div class="btns"><a class="btn solid" href="#esame">Vai all'esame</a><a class="btn" href="#esame-prova">Prova casuale</a><a class="btn" href="#esame-genera">Generatore</a></div>
         </div>
         <div class="panel">
           <h3>Simulazione a quiz</h3>
@@ -334,7 +334,7 @@ function mappa() {
 }
 
 /* ---------- pagina dell'esame: come è fatto, metodo, prove passate, teoria, aula, prova casuale ---------- */
-const ESAME_TABS = [['', 'Come è fatto'], ['metodo', 'Metodo'], ['prove', 'Prove passate'], ['teoria', 'Teoria'], ['aula', 'In aula'], ['prova', 'Prova casuale']];
+const ESAME_TABS = [['', 'Come è fatto'], ['metodo', 'Metodo'], ['prove', 'Prove passate'], ['teoria', 'Teoria'], ['aula', 'In aula'], ['prova', 'Prova casuale'], ['genera', 'Generatore']];
 const thById = id => D.esame.teoria.find(t => t.id === id);
 const tagChips = tags => tags.map(t => `<span class="tchip">${D.esame.tags[t] || t}</span>`).join('');
 
@@ -357,7 +357,7 @@ function freq() {
 function esame(tab) {
   navOn('esame');
   const E = D.esame;
-  const counts = { prove: E.prove.length, teoria: E.teoria.length, aula: E.aula.length, metodo: E.metodo.length };
+  const counts = { prove: E.prove.length, teoria: E.teoria.length, aula: E.aula.length, metodo: E.metodo.length, genera: window.ESAGEN ? window.ESAGEN.tipi.length : 0 };
   const name = ESAME_TABS.find(t => t[0] === tab)[1];
   setPage(`
     <div class="crumb"><a href="#home">Capitoli</a> › Esame</div>
@@ -365,7 +365,7 @@ function esame(tab) {
     <nav class="tabs" aria-label="Sezioni dell'esame">${ESAME_TABS.map(([k, t]) => `<a class="tab${k === tab ? ' on' : ''}" href="#esame${k ? '-' + k : ''}">${t}${counts[k] ? `<small>${counts[k]}</small>` : ''}</a>`).join('')}</nav>
     <div id="pane"></div>`, 'Esame · ' + name);
   const pane = document.getElementById('pane');
-  ({ '': exIntro, metodo: exMetodo, prove: exProve, teoria: exTeoria, aula: exAula, prova: exProva })[tab](pane);
+  ({ '': exIntro, metodo: exMetodo, prove: exProve, teoria: exTeoria, aula: exAula, prova: exProva, genera: exGenera })[tab](pane);
 }
 
 function exIntro(pane) {
@@ -390,6 +390,7 @@ function exIntro(pane) {
             <li><a href="#esame-teoria">Teoria</a>: le ${E.teoria.length} domande uscite, con la risposta modello; segna quelle che sai.</li>
             <li><a href="#esame-prova">Prova casuale</a>: una prova nuova mescolando domande vere, a tempo.</li>
           </ol>
+          <p style="margin:10px 0 0">Per allenarti sui calcoli c'è il <a href="#esame-genera">generatore di esercizi</a>: numeri sempre nuovi, soluzione passo per passo e controllo delle risposte.</p>
         </div>
         <div class="panel">
           <h3>Convenzioni del docente</h3>
@@ -503,12 +504,66 @@ function exProva(pane) {
   draw();
 }
 
+function exGenera(pane) {
+  const G = window.ESAGEN;
+  if (!G) { pane.innerHTML = '<p class="loading">Non trovo il generatore (assets/gen.js).</p>'; return; }
+  let tipo = store.get('gtipo', '');
+  if (tipo && !G.tipi.some(t => t.id === tipo)) tipo = '';
+  const st = store.get('gstat', { n: 0, ok: 0, tot: 0 });
+  const stat = () => st.n ? `Esercizi controllati: <b>${st.n}</b> · risposte giuste al primo tentativo: <b>${st.ok}</b> su ${st.tot} (${pct(st.ok / st.tot)})` : 'Scrivi i risultati nelle caselle e premi «Controlla»: qui vedrai quanti ne hai fatti giusti.';
+  pane.innerHTML = `<p class="lead" style="font-size:16px">Esercizi sempre nuovi sul modello delle prove d'esame: a ogni clic cambiano i numeri, la soluzione è calcolata passo per passo con le convenzioni del docente. Risolvi su carta, scrivi i risultati principali nelle caselle e premi «Controlla»; poi confronta il procedimento con la soluzione.</p>
+    <div class="chips" role="group" aria-label="Tipo di esercizio"><button data-t="">Tutti i tipi</button>${G.tipi.map(t => `<button data-t="${t.id}">${t.t}</button>`).join('')}</div>
+    <div class="btns" style="margin-bottom:10px"><button class="btn solid" id="gnew">Nuovo esercizio</button></div>
+    <p class="muted" id="gstat" style="font-size:14px;margin:0 0 16px">${stat()}</p>
+    <div class="list" id="gbox"></div>`;
+  const box = pane.querySelector('#gbox');
+  const draw = () => {
+    const cur = G.genera(tipo || undefined);
+    let checked = false;
+    box.innerHTML = `<article class="qa gen"><h3>${cur.t}</h3>
+      <div class="meta">Esercizio generato · ${tagChips(cur.tags)}</div>
+      <div class="text">${cur.text}</div>
+      <form class="gans" autocomplete="off" novalidate>
+        <div class="gans-h">I tuoi risultati <span class="muted">· importi in euro senza decimali, percentuali con due decimali (14,25), indici con due decimali</span></div>
+        <div class="gfields">${cur.ans.map((a, i) => `<label class="gf"><span class="gl">${a.l}</span><input class="gin" inputmode="decimal" data-i="${i}"><small class="gu">${G.unit(a.u)}</small><i class="gmark" aria-live="polite"></i><small class="gval" hidden>${G.fmt(a)}</small></label>`).join('')}</div>
+        <div class="btns"><button class="btn" type="submit">Controlla</button></div>
+      </form>
+      <details><summary>Mostra la soluzione</summary><div class="sol">${cur.sol}</div></details></article>`;
+    const form = box.querySelector('form');
+    form.addEventListener('submit', ev => {
+      ev.preventDefault();
+      let ok = 0, filled = 0;
+      form.querySelectorAll('input').forEach(inp => {
+        const a = cur.ans[inp.dataset.i], r = G.check(a, inp.value), mark = inp.closest('.gf').querySelector('.gmark');
+        inp.classList.toggle('ok', r === true); inp.classList.toggle('ko', r === false);
+        mark.className = 'gmark' + (r === true ? ' ok' : r === false ? ' ko' : '');
+        mark.textContent = r === true ? '✔' : r === false ? '✘' : '';
+        if (r !== null) filled++;
+        if (r === true) ok++;
+      });
+      if (filled && !checked) {
+        checked = true;
+        st.n++; st.ok += ok; st.tot += cur.ans.length;
+        store.set('gstat', st);
+        pane.querySelector('#gstat').innerHTML = stat();
+      }
+    });
+    box.querySelector('details').addEventListener('toggle', ev => { if (ev.target.open) box.querySelectorAll('.gval').forEach(v => { v.hidden = false; }); });
+  };
+  const chips = pane.querySelector('.chips');
+  const mark = () => chips.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.t === tipo));
+  chips.addEventListener('click', ev => { const b = ev.target.closest('button'); if (!b) return; tipo = b.dataset.t; store.set('gtipo', tipo); mark(); draw(); });
+  pane.querySelector('#gnew').addEventListener('click', draw);
+  mark();
+  draw();
+}
+
 /* ---------- instradamento sull'hash (#home, #cap-3, #cap-3-quiz, #simulazione…) ---------- */
 function route() {
   const h = decodeURIComponent(location.hash.slice(1)) || 'home';
   const m = h.match(/^cap-(S?\d+)(?:-(quiz|aperte|esercizi))?$/);
   if (m) return chapter(m[1], m[2] || 'riassunto');
-  const e = h.match(/^esame(?:-(metodo|prove|teoria|aula|prova))?$/);
+  const e = h.match(/^esame(?:-(metodo|prove|teoria|aula|prova|genera))?$/);
   if (e) return esame(e[1] || '');
   if (h === 'simulazione') return simSetup();
   if (h === 'formulario') return formulario();

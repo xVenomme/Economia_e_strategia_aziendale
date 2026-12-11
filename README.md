@@ -14,7 +14,7 @@ Per ogni capitolo o modulo:
 
 E in più:
 
-- **Esame**: com'è fatta la prova e che cosa esce più spesso, il metodo per ogni tipo di esercizio, le 13 prove passate (dicembre 2021 – dicembre 2026) riscritte e risolte, la teoria uscita con le risposte modello, gli esercizi svolti in aula e una prova casuale a tempo;
+- **Esame**: com'è fatta la prova e che cosa esce più spesso, il metodo per ogni tipo di esercizio, le 13 prove passate (dicembre 2021 – dicembre 2026) riscritte e risolte, la teoria uscita con le risposte modello, gli esercizi svolti in aula, una prova casuale a tempo e un generatore di esercizi (12 tipi, numeri sempre nuovi, soluzione passo per passo e controllo delle risposte);
 - **Simulazione** a quiz su una parte o su tutto il programma;
 - **Formulario** di indici ed equazioni, con ricerca;
 - **Mappa** del programma.
@@ -34,6 +34,7 @@ index.html          pagina unica dell'app
 assets/style.css    stile (tema chiaro e scuro automatici)
 assets/app.js       logica: navigazione, quiz, simulazione, pagina esame, formulario
 assets/data.js      contenuti: riassunti, domande, risposte, esercizi, prove d'esame, formulario
+assets/gen.js       generatore di esercizi con numeri casuali e soluzioni calcolate
 ```
 
 I punteggi dei quiz e le domande segnate come "la so" o "da ripassare" restano salvati nel browser (localStorage), non vengono inviati da nessuna parte.
