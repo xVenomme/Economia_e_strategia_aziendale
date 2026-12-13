@@ -29,14 +29,20 @@ button{font:inherit}
 .top-in{max-width:1180px;margin:0 auto;padding:10px max(16px,4vw);display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px}
 .brand{display:flex;align-items:center;gap:10px;color:#fff;text-decoration:none;font-weight:650;font-size:16px;margin-right:auto}
 .brand-mark{font-size:12px;font-weight:700;letter-spacing:.04em;border:1.5px solid #fff;border-radius:4px;padding:2px 6px}
-.nav{display:flex;flex-wrap:wrap;gap:4px}
-.nav a{color:#dbe7f3;text-decoration:none;padding:8px 12px;border-radius:6px;font-size:15px}
+.nav{display:flex;flex-wrap:wrap;gap:4px;order:2}
+.theme{order:3;display:inline-flex;align-items:center;justify-content:center;flex:none;width:40px;height:40px;border-radius:8px;border:1.5px solid rgba(255,255,255,.45);background:transparent;color:#fff;cursor:pointer}
+.theme:hover{background:rgba(255,255,255,.12)}
+.theme:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.theme svg{width:20px;height:20px}
+.nav a{flex:none;color:#dbe7f3;text-decoration:none;padding:8px 12px;border-radius:6px;font-size:15px}
 .nav a:hover{background:rgba(255,255,255,.1)}
 .nav a.on{background:#fff;color:#1f3a5f;font-weight:600}
 @media (max-width:700px){
   .top{position:static}
   .top-in{padding:8px 12px;gap:6px}
-  .brand{width:100%}
+  .brand{width:auto;flex:1 1 0}
+  .theme{order:2;width:36px;height:36px}
+  .nav{order:3}
   .nav{flex-wrap:nowrap;overflow-x:auto;width:100%;gap:2px}
   .nav a{padding:6px 10px;font-size:14px;white-space:nowrap}
   .tabs{top:0!important}
@@ -219,6 +225,17 @@ summary{cursor:pointer;font-weight:600;color:var(--navy);min-height:32px;display
 .ledger-part b{font-size:18px}
 .ledger-part span{display:block;font-size:13px;color:var(--muted);margin-top:2px}
 .panel.accent{background:var(--sec-bg);border-color:var(--sec-bd)}
+.cdsel{margin:6px 0 12px}
+.cdsel button{min-height:38px;padding:6px 12px;font-size:14px}
+.cd{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0 0 10px}
+.cd div{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 2px;text-align:center}
+.cd b{display:block;font-size:28px;line-height:1.1;color:var(--navy);font-variant-numeric:tabular-nums}
+.cd span{font-size:12px;color:var(--muted)}
+.cd .cdend{grid-column:1/-1;margin:0;font-size:14px}
+.cdora{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--muted);margin-bottom:8px}
+.cdora input{min-height:36px;padding:4px 8px;border:1.5px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);font:inherit}
+.panel p.cdplan{font-size:14px;margin:0}
+@media (max-width:860px){.home .side,.exgrid .side{display:contents}.home .cdp,.exgrid .cdp{order:-1}.home .side>.panel:not(.cdp),.exgrid .side>.panel:not(.cdp){margin-top:0}}
 
 /* tabelle negli schemi e nelle soluzioni */
 .mtab{width:100%;min-width:420px;border-collapse:collapse;font-size:14.5px;margin:10px 0;background:var(--bg)}

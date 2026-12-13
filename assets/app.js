@@ -21,6 +21,7 @@ const plural = (n, one, many) => n + ' ' + (n === 1 ? one : many);
 function setPage(html, title) {
   active = null;
   if (tick) { clearInterval(tick); tick = null; }
+  if (cdTick) { clearInterval(cdTick); cdTick = null; }
   app.innerHTML = html;
   document.title = title ? title + ' · Economia e Strategia Aziendale' : 'Economia e Strategia Aziendale';
   window.scrollTo(0, 0);
@@ -28,6 +29,76 @@ function setPage(html, title) {
 
 function navOn(key) {
   document.querySelectorAll('[data-nav]').forEach(a => a.classList.toggle('on', a.dataset.nav === key));
+}
+
+/* ---------- tema chiaro / scuro ---------- */
+const SUN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg>';
+const MOON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5a8.5 8.5 0 1 0 10.7 10.7z"/></svg>';
+const themeBtn = document.getElementById('theme');
+const darkNow = () => (document.documentElement.dataset.theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')) === 'dark';
+function paintTheme() {
+  if (!themeBtn) return;
+  const d = darkNow();
+  themeBtn.innerHTML = d ? SUN : MOON;
+  themeBtn.title = themeBtn.ariaLabel = d ? 'Passa al tema chiaro (giorno)' : 'Passa al tema scuro (notte)';
+}
+if (themeBtn) {
+  themeBtn.addEventListener('click', () => {
+    const t = darkNow() ? 'light' : 'dark';
+    document.documentElement.dataset.theme = t;
+    store.set('theme', t);
+    paintTheme();
+  });
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', paintTheme);
+  paintTheme();
+}
+
+/* ---------- conto alla rovescia per l'appello ---------- */
+const APPELLI = [['2027-01-28', '28 gennaio 2027'], ['2027-02-11', '11 febbraio 2027']];
+let cdTick = null;
+const appello = () => { const d = store.get('appello', APPELLI[0][0]); return APPELLI.some(a => a[0] === d) ? d : APPELLI[0][0]; };
+function cdTarget() {
+  const [Y, M, G] = appello().split('-').map(Number);
+  const [h, m] = String(store.get('appelloOra', '09:00')).split(':').map(Number);
+  return new Date(Y, M - 1, G, h || 0, m || 0);
+}
+function countdownPanel() {
+  const d = appello();
+  return `<div class="panel cdp" id="cdp">
+    <h3>Conto alla rovescia all'esame</h3>
+    <div class="seg cdsel" role="group" aria-label="Data dell'appello">${APPELLI.map(([k, t]) => `<button type="button" data-d="${k}" class="${k === d ? 'on' : ''}" aria-pressed="${k === d}">${t}</button>`).join('')}</div>
+    <div class="cd" id="cdval"></div>
+    <label class="cdora">Ora di inizio <input type="time" id="cdora" value="${store.get('appelloOra', '09:00')}"></label>
+    <p class="muted cdplan" id="cdplan"></p>
+  </div>`;
+}
+function startCountdown() {
+  const box = document.getElementById('cdp');
+  if (!box) return;
+  const val = box.querySelector('#cdval'), plan = box.querySelector('#cdplan');
+  const draw = () => {
+    const ms = cdTarget() - Date.now();
+    if (ms <= 0) { val.innerHTML = '<p class="cdend">L\'appello scelto è oggi o è già passato: se ti presenti all\'altro, selezionalo qui sopra.</p>'; return; }
+    const s = Math.floor(ms / 1000), g = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60), sec = s % 60;
+    val.innerHTML = [[g, g === 1 ? 'giorno' : 'giorni'], [h, 'ore'], [m, 'minuti'], [sec, 'secondi']].map(([n, l], i) => `<div><b>${i ? String(n).padStart(2, '0') : n}</b><span>${l}</span></div>`).join('');
+  };
+  const drawPlan = () => {
+    const g = Math.floor((cdTarget() - Date.now()) / 86400000), nCap = D.chapters.length, studio = g - 7;
+    if (g < 0) { plan.innerHTML = ''; return; }
+    plan.innerHTML = studio >= nCap
+      ? `Se tieni l'ultima settimana per le <a href="#esame-prove">prove passate</a> e il <a href="#esame-genera">generatore</a>, hai ${studio} giorni per ${nCap} capitoli: circa <b>${(studio / nCap).toFixed(1).replace('.', ',')} giorni a capitolo</b>.`
+      : g > 7 ? `Meno di un giorno a capitolo: parti da <a href="#esame">che cosa esce più spesso</a>, dal formulario e dal generatore, poi ripassa gli appunti dei capitoli più chiesti.`
+        : `Ultima settimana: rifai le <a href="#esame-prove">prove passate</a> a tempo e allenati con il <a href="#esame-genera">generatore</a>.`;
+  };
+  box.querySelector('.cdsel').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    store.set('appello', b.dataset.d);
+    box.querySelectorAll('.cdsel button').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b); });
+    draw(); drawPlan();
+  });
+  box.querySelector('#cdora').addEventListener('change', e => { if (e.target.value) { store.set('appelloOra', e.target.value); draw(); drawPlan(); } });
+  draw(); drawPlan();
+  cdTick = setInterval(draw, 1000);
 }
 
 /* ---------- home: il registro dei capitoli ---------- */
@@ -41,7 +112,7 @@ function home() {
       <div class="lrow-n">${c.n}</div>
       <div class="lrow-t"><a href="#cap-${c.n}">${c.title}</a>
         <div class="lrow-meta">${src} · ${plural(c.sections.length, 'schema', 'schemi')} · ${c.quiz.length} domande · ${c.open.length} aperte · ${plural(c.ex.length, 'esercizio', 'esercizi')}</div>
-        <div class="lrow-links"><a href="#cap-${c.n}">Riassunto</a><a href="#cap-${c.n}-quiz">Quiz</a><a href="#cap-${c.n}-aperte">Domande aperte</a>${c.ex.length ? `<a href="#cap-${c.n}-esercizi">Esercizi</a>` : ''}</div>
+        <div class="lrow-links"><a href="#cap-${c.n}">Appunti</a><a href="#cap-${c.n}-quiz">Quiz</a><a href="#cap-${c.n}-aperte">Domande aperte</a>${c.ex.length ? `<a href="#cap-${c.n}-esercizi">Esercizi</a>` : ''}</div>
       </div>
       <div class="score">${b == null ? 'quiz da fare' : `<b>${pct(b)}</b>miglior quiz`}<div class="bar"><i style="width:${b == null ? 0 : Math.round(b * 100)}%"></i></div></div>
     </div>`;
@@ -54,7 +125,7 @@ function home() {
   const E = D.esame;
   setPage(`
     <h1>Ripasso per l'esame</h1>
-    <p class="lead">Tutto il programma in un posto: per ogni capitolo il riassunto a schemi, un quiz con la spiegazione di ogni risposta, le domande aperte con la risposta da esame e gli esercizi svolti. Nella pagina <a href="#esame">Esame</a> trovi le ${E.prove.length} prove passate risolte, il metodo per gli esercizi e la teoria che esce più spesso.</p>
+    <p class="lead">Tutto il programma in un posto: per ogni capitolo gli appunti a schemi, scritti in modo semplice, un quiz con la spiegazione di ogni risposta, le domande aperte con la risposta da esame e gli esercizi svolti. Nella pagina <a href="#esame">Esame</a> trovi le ${E.prove.length} prove passate risolte, il metodo per gli esercizi e la teoria che esce più spesso.</p>
     <div class="home">
       <div class="ledgers">
         <section class="ledger" aria-label="Prima parte: il bilancio">
@@ -69,6 +140,7 @@ function home() {
         </section>
       </div>
       <aside class="side">
+        ${countdownPanel()}
         <div class="panel accent">
           <h3>Preparazione all'esame</h3>
           <p>Le ${E.prove.length} prove dal 2021 al 2026 svolte passo per passo, il metodo per ogni tipo di esercizio, le ${E.teoria.length} domande di teoria più frequenti e una prova casuale da fare a tempo, più un generatore di esercizi con numeri sempre nuovi.</p>
@@ -91,6 +163,7 @@ function home() {
         </div>
       </aside>
     </div>`);
+  startCountdown();
 }
 
 function legend() {
@@ -104,7 +177,7 @@ function chapter(n, tab) {
   if (!c) return home();
   navOn('home');
   const i = D.chapters.indexOf(c), prev = D.chapters[i - 1], next = D.chapters[i + 1];
-  const tabs = [['riassunto', 'Riassunto', c.sections.length], ['quiz', 'Quiz', c.quiz.length], ['aperte', 'Domande aperte', c.open.length], ['esercizi', 'Esercizi', c.ex.length]];
+  const tabs = [['riassunto', 'Appunti', c.sections.length], ['quiz', 'Quiz', c.quiz.length], ['aperte', 'Domande aperte', c.open.length], ['esercizi', 'Esercizi', c.ex.length]];
   const href = t => `#cap-${n}${t === 'riassunto' ? '' : '-' + t}`;
   const tabName = tabs.find(t => t[0] === tab)[1];
   const p2 = c.part === 2;
@@ -382,6 +455,7 @@ function exIntro(pane) {
         <div class="freq">${f.map(([t, k]) => `<a href="#esame-prove" data-tag="${t}"><span>${E.tags[t]}</span><span class="bar"><i style="width:${(k / N) * 100}%"></i></span><b>${k}/${N}</b></a>`).join('')}</div>
       </div>
       <aside class="side">
+        ${countdownPanel()}
         <div class="panel">
           <h3>Un piano in quattro passi</h3>
           <ol class="steps">
@@ -399,6 +473,7 @@ function exIntro(pane) {
       </aside>
     </div>`;
   pane.querySelectorAll('.freq a').forEach(a => a.addEventListener('click', () => store.set('etag', a.dataset.tag)));
+  startCountdown();
 }
 
 function exMetodo(pane) {
