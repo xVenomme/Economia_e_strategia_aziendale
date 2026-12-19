@@ -107,7 +107,7 @@ function home() {
   const best = store.get('best', {});
   const row = c => {
     const b = best['cap-' + c.n];
-    const src = c.part === 2 ? c.book : 'Libro ' + c.book;
+    const src = c.book;
     return `<div class="lrow">
       <div class="lrow-n">${c.n}</div>
       <div class="lrow-t"><a href="#cap-${c.n}">${c.title}</a>
@@ -167,7 +167,7 @@ function home() {
 }
 
 function legend() {
-  return [['sec', 'Paragrafo del libro'], ['key', 'Concetto chiave'], ['def', 'Definizione'], ['form', 'Formula o scrittura (D/A)'], ['ex', 'Esempio del libro'], ['warn', 'Errore tipico']]
+  return [['sec', 'Argomento'], ['key', 'Concetto chiave'], ['def', 'Definizione'], ['form', 'Formula o scrittura (D/A)'], ['ex', 'Esempio'], ['warn', 'Errore tipico']]
     .map(([c, t]) => `<span class="box ${c}">${t}</span>`).join('');
 }
 
@@ -182,7 +182,7 @@ function chapter(n, tab) {
   const tabName = tabs.find(t => t[0] === tab)[1];
   const p2 = c.part === 2;
   setPage(`
-    <div class="crumb"><a href="#home">Capitoli</a> › ${p2 ? 'Parte seconda · La gestione strategica · ' + c.book : 'Parte prima · Il bilancio · capitolo ' + n + ' · libro ' + c.book}</div>
+    <div class="crumb"><a href="#home">Capitoli</a> › ${p2 ? 'Parte seconda · La gestione strategica · ' + c.book : 'Parte prima · Il bilancio · capitolo ' + n + ' · ' + c.book}</div>
     <div class="ch-head">
       <h1>${c.n}. ${c.title}</h1>
       <div class="inbrief"><b>${p2 ? 'Il modulo' : 'Il capitolo'} in breve.</b> ${c.intro}</div>
@@ -206,7 +206,7 @@ function summary(c, pane) {
     <div class="scroll" style="display:flex;gap:6px;margin:-8px 0 24px">${c.sections.map(s => `<button class="btn" data-go="s-${s.code}" style="min-height:36px;padding:4px 10px;flex:none">${s.code}</button>`).join('')}</div>
     ${c.sections.map(s => `
       <section class="secblock" id="s-${s.code}">
-        <div class="sec-h"><h2><span class="code">${s.code}</span>${s.title}</h2><span class="book">${c.part === 2 || !/^\d/.test(s.book) ? s.book : 'Libro pp. ' + s.book}</span></div>
+        <div class="sec-h"><h2><span class="code">${s.code}</span>${s.title}</h2><span class="book">${c.part === 2 || !/^\d/.test(s.book) ? s.book : 'pp. ' + s.book}</span></div>
         <p class="sec-intro">${s.intro}</p>
         <div class="scroll">${s.html}</div>
       </section>`).join('')}`;
@@ -241,7 +241,7 @@ function openQs(c, pane) {
 
 function exercises(c, pane) {
   pane.innerHTML = `
-    <p class="lead" style="font-size:16px">Esercizi costruiti sul modello degli esempi del libro e delle prove d'esame. Risolvili su carta, poi confronta con la soluzione passo per passo.</p>
+    <p class="lead" style="font-size:16px">Esercizi sul modello degli esempi degli appunti e delle prove d'esame. Risolvili su carta, poi confronta con la soluzione passo per passo.</p>
     ${c.ex.length ? '' : '<p class="muted">Per questo modulo non ci sono esercizi numerici: allenati con le domande aperte.</p>'}
     <div class="list">${c.ex.map((x, i) => `<article class="qa"><h3><span class="num">${i + 1}.</span>${x.t}</h3>
       <div class="text">${x.text}</div>
@@ -381,9 +381,9 @@ function formulario() {
   navOn('formulario');
   setPage(`
     <h1>Formulario</h1>
-    <p class="lead">Tutti gli indici e le equazioni degli schemi, con l'esempio numerico del libro e il capitolo di riferimento.</p>
+    <p class="lead">Tutti gli indici e le equazioni degli schemi, con un esempio numerico e il capitolo di riferimento.</p>
     <input class="search" id="q" type="search" placeholder="Cerca un indice, es. ROE, rotazione, liquidità" aria-label="Cerca nel formulario">
-    <div class="scroll"><table class="ftab"><thead><tr><th>Indice o equazione</th><th>Formula</th><th>Esempio del libro</th><th>Cap.</th></tr></thead>
+    <div class="scroll"><table class="ftab"><thead><tr><th>Indice o equazione</th><th>Formula</th><th>Esempio</th><th>Cap.</th></tr></thead>
     ${D.formulario.map(g => `<tbody><tr class="grp"><th colspan="4">${g.g}</th></tr>${g.rows.map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td><td>${r[3]}</td></tr>`).join('')}</tbody>`).join('')}
     </table></div>`, 'Formulario');
   document.getElementById('q').addEventListener('input', e => {
