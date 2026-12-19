@@ -350,3 +350,14 @@ input.gin.ko{border-color:var(--red);background:var(--ko-bg)}
 .gval{grid-column:2/-1;font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
 .gval::before{content:"soluzione: "}
 @media (max-width:600px){.gfields{grid-template-columns:minmax(0,1fr)}.gf{grid-template-columns:minmax(0,1fr) 110px 3.1em 16px}}
+
+/* programma ufficiale con spunte (pagina Mappa) */
+.prog-n{margin:4px 0 8px}
+.prog-g{border:1px solid var(--line);border-radius:10px;margin:10px 0;overflow:hidden;max-width:900px}
+.prog-gt{padding:8px 14px;font-weight:600;background:light-dark(#eef3f9,#17202c);border-bottom:1px solid var(--line)}
+.prog-v{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;padding:10px 14px;border-top:1px solid var(--line);cursor:pointer;align-items:start}
+.prog-v:first-of-type{border-top:0}
+.prog-v input{width:20px;height:20px;margin:2px 0 0;accent-color:var(--navy);grid-row:span 2}
+.prog-v .prog-l{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:.9em}
+.prog-l a{color:var(--navy);font-weight:600;text-underline-offset:3px}
+.prog-v:has(input:checked) .prog-t{opacity:.6;text-decoration:line-through}

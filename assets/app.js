@@ -413,14 +413,39 @@ function formulario() {
   });
 }
 
+function programma() {
+  const fatto = store.get('prog', {});
+  const voci = D.programma.flatMap(p => p.gruppi.flatMap(g => g.voci));
+  const n = () => voci.filter(v => fatto[v.id]).length;
+  const html = `
+    <h2 id="programma">Il programma ufficiale, punto per punto</h2>
+    <p class="muted" style="margin-top:-6px">Ogni voce del programma del corso con gli argomenti degli appunti che la spiegano. Spunta quelle che hai studiato: la scelta resta salvata in questo browser.</p>
+    <p class="prog-n"><b id="progn">${n()}</b> di ${voci.length} voci studiate</p>
+    ${D.programma.map(p => `<h3>${p.parte}</h3>${p.gruppi.map(g => `
+      <div class="prog-g"><div class="prog-gt">${g.g}</div>
+      ${g.voci.map(v => `<label class="prog-v"><input type="checkbox" data-prog="${v.id}"${fatto[v.id] ? ' checked' : ''}><span class="prog-t">${v.t}</span><span class="prog-l">${v.v.map(([c, s]) => `<a href="#cap-${c}@${s}">${s}</a>`).join(' ')}</span></label>`).join('')}</div>`).join('')}`).join('')}`;
+  const bind = root => root.querySelectorAll('[data-prog]').forEach(cb => cb.addEventListener('change', () => {
+    const f = store.get('prog', {});
+    if (cb.checked) f[cb.dataset.prog] = 1; else delete f[cb.dataset.prog];
+    store.set('prog', f);
+    fatto[cb.dataset.prog] = cb.checked;
+    document.getElementById('progn').textContent = n();
+  }));
+  return { html, bind };
+}
+
 function mappa() {
   navOn('mappa');
+  const pr = programma();
   setPage(`
     <h1>${D.map.title}</h1>
-    <p class="lead">${D.map.intro}</p>
+    <p class="lead">${D.map.intro} <a href="#mappa" data-prog-go>Vai al programma ufficiale punto per punto</a>.</p>
     ${D.map.html}
+    ${pr.html}
     <h2>Vai a un capitolo</h2>
     <div class="btns">${D.chapters.map(c => `<a class="btn" href="#cap-${c.n}">${c.label}</a>`).join('')}</div>`, 'Mappa');
+  pr.bind(app);
+  app.querySelector('[data-prog-go]').addEventListener('click', e => { e.preventDefault(); document.getElementById('programma').scrollIntoView({ behavior: 'smooth' }); });
 }
 
 /* ---------- pagina dell'esame: come è fatto, metodo, prove passate, teoria, aula, prova casuale ---------- */
@@ -653,9 +678,14 @@ function exGenera(pane) {
 /* ---------- instradamento sull'hash (#home, #cap-3, #cap-3-quiz, #simulazione…) ---------- */
 function route() {
   const h = decodeURIComponent(location.hash.slice(1)) || 'home';
-  const m = h.match(/^cap-(S?\d+)(?:-(quiz|aperte|esercizi))?$/);
+  const m = h.match(/^cap-(S?\d+)(?:-(quiz|aperte|esercizi))?(?:@(S?\d+[A-Z]))?$/);
   if (m && OLD[m[1]]) { location.replace('#cap-' + OLD[m[1]] + (m[2] ? '-' + m[2] : '')); return; }
-  if (m) return chapter(m[1], m[2] || 'riassunto');
+  if (m) {
+    chapter(m[1], m[2] || 'riassunto');
+    const el = m[3] && document.getElementById('s-' + m[3]);
+    if (el) requestAnimationFrame(() => el.scrollIntoView({ block: 'start' }));
+    return;
+  }
   const e = h.match(/^esame(?:-(metodo|prove|teoria|aula|prova|genera))?$/);
   if (e) return esame(e[1] || '');
   if (h === 'simulazione') return simSetup();
