@@ -3,7 +3,7 @@
 Sito statico per preparare tutto l'esame di Economia e Strategia Aziendale, nelle due parti del programma:
 
 - **Parte prima · Il bilancio**: *Il Bilancio* (R. Anthony, D. F. Hawkins, D. Macrì, K. A. Merchant, McGraw-Hill), capitoli 1–11;
-- **Parte seconda · La gestione strategica**: M. Caroli, *Economia e gestione sostenibile delle imprese* (McGraw-Hill, 2021) e slide delle lezioni, moduli S1–S8.
+- **Parte seconda · La gestione strategica**: M. Caroli, *Economia e gestione sostenibile delle imprese* (McGraw-Hill, 2021) e slide delle lezioni 1, 2, 3, 6 e 8 (corso da 6 CFU), moduli S1–S6.
 
 Per ogni capitolo o modulo:
 

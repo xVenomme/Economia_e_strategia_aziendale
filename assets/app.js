@@ -11,6 +11,23 @@ const store = {
   get(k, d) { try { const v = localStorage.getItem('esa:' + k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
   set(k, v) { try { localStorage.setItem('esa:' + k, JSON.stringify(v)); } catch (e) { /* senza memoria locale si continua lo stesso */ } }
 };
+// Dicembre 2026: la seconda parte segue il corso da 6 CFU (lezioni 1, 2, 3, 6, 8).
+// Tolti i vecchi S5 e S6 (lezioni 4 e 5) e la lezione 7; S7 diventa S5 e S8 diventa S6.
+const OLD = { S7: 'S5', S8: 'S6' };
+(function () {
+  if (store.get('moduli6', false)) return;
+  const b = store.get('best', null);
+  if (b) {
+    const n = {};
+    for (const [k, v] of Object.entries(b)) {
+      if (k === 'cap-S5' || k === 'cap-S6') continue;
+      const m = k.match(/^cap-(S[78])$/);
+      n[m ? 'cap-' + OLD[m[1]] : k] = v;
+    }
+    store.set('best', n);
+  }
+  store.set('moduli6', true);
+})();
 const pct = x => Math.round(x * 100) + '%';
 const shuffle = a => { const b = a.slice(); for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
 const chap = n => D.chapters.find(c => String(c.n) === String(n));
@@ -134,7 +151,7 @@ function home() {
           ${p1.map(row).join('')}
         </section>
         <section class="ledger" aria-label="Seconda parte: la gestione strategica">
-          <div class="ledger-part">Parte seconda · <b>La gestione strategica</b> <span>Caroli, <i>Economia e gestione sostenibile delle imprese</i>, e slide delle lezioni</span></div>
+          <div class="ledger-part">Parte seconda · <b>La gestione strategica</b> <span>Caroli, <i>Economia e gestione sostenibile delle imprese</i>, e slide delle lezioni 1, 2, 3, 6 e 8 (corso da 6 CFU)</span></div>
           <div class="ledger-head"><span>Mod.</span><span>Argomento</span><span style="text-align:right">Quiz</span></div>
           ${p2.map(row).join('')}
         </section>
@@ -449,7 +466,7 @@ function exIntro(pane) {
     <div class="exgrid">
       <div>
         <p class="lead">Le ${N} prove disponibili (${E.prove[0].data.replace(/^\d+ /, '')} – ${E.prove[N - 1].data.replace(/^\d+ /, '')}) hanno sempre la stessa forma: <b>4–6 domande</b> da svolgere per iscritto, in media ${(nEs / N).toFixed(1).replace('.', ',')} <b>esercizi numerici</b> e ${(nTh / N).toFixed(1).replace('.', ',')} <b>domande di teoria</b>. Gli esercizi partono quasi sempre da uno stato patrimoniale o da qualche indice e chiedono di lavorare a ritroso; la teoria chiede di spiegare un principio, una classificazione o un metodo.</p>
-        <div class="callout"><b>Attenzione alla seconda parte.</b> In tutte le ${N} prove le domande riguardano solo il bilancio, ma il programma comprende anche la gestione strategica (SWOT, catena del valore, cinque forze, gruppi strategici, vantaggio competitivo, strategie competitive, alleanze e crescita). Studiala con i moduli <a href="#cap-S1">S1–S8</a> e chiedi al docente se nella tua prova ci sarà una domanda di strategia.</div>
+        <div class="callout"><b>Attenzione alla seconda parte.</b> In tutte le ${N} prove le domande riguardano solo il bilancio, ma il programma comprende anche la gestione strategica (SWOT, catena del valore, cinque forze, gruppi strategici, vantaggio competitivo, strategie competitive, alleanze e crescita). Studiala con i moduli <a href="#cap-S1">S1–S6</a> (corso da 6 CFU: lezioni 1, 2, 3, 6 e 8) e chiedi al docente se nella tua prova ci sarà una domanda di strategia.</div>
         <h2>Che cosa esce più spesso</h2>
         <p class="muted" style="margin-top:-6px">Numero di prove, su ${N}, in cui l'argomento compare almeno una volta. Tocca un argomento per vedere le domande.</p>
         <div class="freq">${f.map(([t, k]) => `<a href="#esame-prove" data-tag="${t}"><span>${E.tags[t]}</span><span class="bar"><i style="width:${(k / N) * 100}%"></i></span><b>${k}/${N}</b></a>`).join('')}</div>
@@ -637,6 +654,7 @@ function exGenera(pane) {
 function route() {
   const h = decodeURIComponent(location.hash.slice(1)) || 'home';
   const m = h.match(/^cap-(S?\d+)(?:-(quiz|aperte|esercizi))?$/);
+  if (m && OLD[m[1]]) { location.replace('#cap-' + OLD[m[1]] + (m[2] ? '-' + m[2] : '')); return; }
   if (m) return chapter(m[1], m[2] || 'riassunto');
   const e = h.match(/^esame(?:-(metodo|prove|teoria|aula|prova|genera))?$/);
   if (e) return esame(e[1] || '');
