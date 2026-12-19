@@ -14,7 +14,7 @@ Per ogni capitolo o modulo:
 
 E in più:
 
-- **Esame**: com'è fatta la prova e che cosa esce più spesso, il metodo per ogni tipo di esercizio, le 13 prove passate (dicembre 2021 – dicembre 2026) riscritte e risolte, la teoria uscita con le risposte modello, gli esercizi svolti in aula, una prova casuale a tempo e un generatore di esercizi (12 tipi, numeri sempre nuovi, soluzione passo per passo e controllo delle risposte);
+- **Esame**: com'è fatta la prova e che cosa esce più spesso, il metodo per ogni tipo di esercizio, le 13 prove passate (dicembre 2021 – dicembre 2026) riscritte e risolte, la teoria uscita con le risposte modello, gli esercizi svolti in aula, una prova casuale a tempo e un generatore di esercizi (17 tipi, 5 dei quali sulla strategia: concentrazione, fare o comprare, VAN, EVA, struttura dei costi; numeri sempre nuovi, soluzione passo per passo e controllo delle risposte);
 - **Simulazione** a quiz su una parte o su tutto il programma;
 - **Formulario** di indici ed equazioni, con ricerca;
 - **Mappa** del programma;

@@ -409,7 +409,7 @@ function mappa() {
 /* ---------- pagina dell'esame: come è fatto, metodo, prove passate, teoria, aula, prova casuale ---------- */
 const ESAME_TABS = [['', 'Come è fatto'], ['metodo', 'Metodo'], ['prove', 'Prove passate'], ['teoria', 'Teoria'], ['aula', 'In aula'], ['prova', 'Prova casuale'], ['genera', 'Generatore']];
 const thById = id => D.esame.teoria.find(t => t.id === id);
-const tagChips = tags => tags.map(t => `<span class="tchip">${D.esame.tags[t] || t}</span>`).join('');
+const tagChips = tags => tags.map(t => `<span class="tchip">${D.esame.tags[t] || ({ strategia: 'Strategia (seconda parte)' })[t] || t}</span>`).join('');
 
 function usciteTeoria() {
   const u = {};

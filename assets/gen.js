@@ -394,6 +394,113 @@ function gEff() {
   };
 }
 
+const pt = t => p(t, Math.round(t * 1000) % 10 ? 1 : 0);
+
+/* ================================================================ 13 · strategia: concentrazione del settore */
+function gHHI() {
+  const k = ri(4, 6), F = pick([0, 4, 6, 8, 10, 12]), m = F ? ri(6, 15) : 0;
+  const w = Array.from({ length: k }, () => rf(0.25, 1)), tot = 100 - F, sw = sum(w);
+  const s = w.map(x => Math.max(3, Math.round(x / sw * tot))).sort((x, y) => y - x);
+  s[0] += tot - sum(s);
+  s.sort((x, y) => y - x);
+  if (s[k - 1] < 3 || s[0] > 55 || new Set(s).size < k - 1) return null;
+  if (m && F / m >= s[k - 1]) return null;
+  const cr4 = sum(s.slice(0, 4)), qBig = s.map(x => x * x), hBig = sum(qBig), hF = m ? F * F / m : 0, H = hBig + hF;
+  const coppie = [[0, 1], [1, 2], [2, 3], [0, 3], [1, 3]].filter(([, j]) => j < k);
+  const [i, j] = pick(coppie), dH = 2 * s[i] * s[j], H2 = H + dH;
+  const lista = s.map((x, n) => `impresa ${n + 1} ${x}%`).join(', ');
+  return {
+    t: 'Concentrazione del settore: quota delle prime imprese e indice HHI', tags: ['strategia'],
+    text: `In un settore le quote di mercato sono: ${lista}${m ? `; altre ${m} imprese piccole hanno in tutto il ${F}% (supponi quote uguali)` : ''}.<br>(a) Quanto pesano le prime quattro imprese? (b) Calcola l'indice di Hirschman-Herfindahl (HHI). (c) Se l'impresa ${i + 1} e l'impresa ${j + 1} si fondono, di quanto aumenta l'HHI e quanto diventa? (d) Commenta.`,
+    sol: `<b>(a)</b> Prime quattro: ${s.slice(0, 4).join(' + ')} = <b>${cr4}%</b> del mercato.<br>` +
+      `<b>(b)</b> L'HHI è la somma dei quadrati delle quote (in punti percentuali): ${s.map(x => x + '²').join(' + ')} = ${qBig.map(x => e(x)).join(' + ')} = ${e(hBig)}` +
+      (m ? `; le ${m} piccole hanno ${f(F / m, 2)}% ciascuna → ${m} × ${f(F / m, 2)}² = ${F}² / ${m} = ${f(hF, 1)}` : '') + ` → <b>HHI ≈ ${f(H, 0)}</b>. Elevare al quadrato fa pesare molto le imprese grandi${m ? ': le piccole aggiungono quasi niente' : ''}.<br>` +
+      `<b>(c)</b> L'impresa nata dalla fusione ha ${s[i]} + ${s[j]} = ${s[i] + s[j]}%. L'HHI cresce di (${s[i]} + ${s[j]})² − ${s[i]}² − ${s[j]}² = 2 × ${s[i]} × ${s[j]} = <b>${e(dH)}</b> e arriva a <b>${f(H2, 0)}</b>.<br>` +
+      `<b>(d)</b> Un modo semplice per leggere l'HHI: 10.000 / HHI è il numero di imprese <i>tutte uguali</i> che darebbero la stessa concentrazione. Qui prima ${f(10000 / H, 1)}, dopo la fusione ${f(10000 / H2, 1)}. Il valore va da quasi 0 (tante imprese piccole) a 10.000 (monopolio). Più concentrazione vuol dire più potere sui prezzi e più rischio di collusione, ma anche nei settori concentrati la rivalità può restare aggressiva; per questo l'antitrust guarda con attenzione alle fusioni che fanno salire molto l'HHI.`,
+    ans: [{ l: 'Quota delle prime quattro imprese', v: cr4 / 100, u: '%', d: 0 }, { l: 'HHI', v: H, u: 'n', d: 0 }, { l: "Aumento dell'HHI con la fusione", v: dH, u: 'n', d: 0 }, { l: 'HHI dopo la fusione', v: H2, u: 'n', d: 0 }],
+  };
+}
+
+/* ================================================================ 14 · strategia: fare o comprare */
+function gMakeBuy() {
+  const P = ri(8, 60) * 5000, Ct = rd(P * rf(0.08, 0.25), 1000), Cp = rd(P * rf(0.6, 0.85), 1000), Ca = rd(P * rf(0.05, 0.18), 1000);
+  const D = P + Ct - (Cp + Ca);
+  if (D < 3000) return null;
+  const Cm = rd(D * pick([rf(0.4, 0.85), rf(1.15, 1.8)]), 1000);
+  if (Cm === D || Cm <= 0) return null;
+  const R = rd(P * rf(6, 15), 10000), A = rd(R * rf(0.45, 0.75), 10000), M = rd(Cp * rf(0.3, 0.6), 1000);
+  if (A <= P + 10000) return null;
+  const VA1 = R - A, A2 = A - P + M, VA2 = R - A2, integra = D > Cm;
+  return {
+    t: 'Fare o comprare? Costi di transazione e grado di integrazione verticale', tags: ['strategia'],
+    text: `Un'impresa compra ogni anno un componente sul mercato a ${e(P)} € e sostiene costi di transazione (scegliere il fornitore, fare i contratti, controllarli, risolvere le liti) per ${e(Ct)} €. Producendolo in casa avrebbe costi di produzione per ${e(Cp)} € (di cui ${e(M)} € di materiali comprati da terzi) e costi interni di organizzazione per ${e(Ca)} €. Il costo per integrarsi (switching cost, annualizzato) è ${e(Cm)} €.<br>(a) Conviene integrare l'attività? (b) L'impresa ha ricavi per ${e(R)} € e acquista da terzi beni e servizi per ${e(A)} € (componente compreso). Calcola il grado di integrazione verticale oggi e dopo un'eventuale integrazione.`,
+    sol: `<b>(a)</b> Regola: si integra se (prezzo + Ct) − (costo di produzione + Ca) &gt; Cm-i.<br>Costo di mercato = ${e(P)} + ${e(Ct)} = ${e(P + Ct)} · costo interno = ${e(Cp)} + ${e(Ca)} = ${e(Cp + Ca)} · differenza = <b>${e(D)}</b>.<br>` +
+      (integra ? `${e(D)} &gt; ${e(Cm)} → <b>conviene integrare</b>: comprare fuori costa più che produrre in casa, anche contando il costo per integrarsi.` : `${e(D)} &lt; ${e(Cm)} → <b>conviene continuare a comprare</b>: il risparmio non ripaga il costo per integrarsi.`) + '<br>' +
+      `<b>(b)</b> Grado di integrazione verticale = valore aggiunto / ricavi.<br>Oggi: VA = ${e(R)} − ${e(A)} = ${e(VA1)} → grado = <b>${p(VA1 / R, 1)}</b>.<br>Dopo l'integrazione gli acquisti esterni perdono il componente (${e(P)}) ma si aggiungono i materiali (${e(M)}): ${e(A)} − ${e(P)} + ${e(M)} = ${e(A2)} → VA = ${e(VA2)} → grado = <b>${p(VA2 / R, 1)}</b>. L'impresa fa in casa una parte più grande della catena.`,
+    ans: [{ l: 'Costo di mercato (prezzo + costi di transazione)', v: P + Ct, u: '€' }, { l: 'Costo interno (produzione + organizzazione)', v: Cp + Ca, u: '€' }, { l: 'Differenza da confrontare con lo switching cost', v: D, u: '€' }, { l: 'Grado di integrazione oggi', v: VA1 / R, u: '%', d: 1 }, { l: "Grado di integrazione dopo l'integrazione", v: VA2 / R, u: '%', d: 1 }],
+  };
+}
+
+/* ================================================================ 15 · strategia: flussi di cassa e VAN di un progetto */
+function gVAN() {
+  const n = ri(3, 5), amm = ri(2, 12) * 100, I = amm * n;
+  const R = rd(I * rf(0.6, 1.4), 10), C = rd(R * rf(0.4, 0.65), 10), EBIT = R - C - amm;
+  if (EBIT <= 0) return null;
+  const t = pick([0.24, 0.25, 0.275, 0.3]), k = pick([0.06, 0.08, 0.09, 0.1, 0.12]);
+  const W = rd(R * rf(0.08, 0.2), 10), S = pick([0, 0, rd(I * rf(0.05, 0.15), 10)]);
+  const T = EBIT * t, UN = EBIT - T, FO = R - C - T, Sn = S * (1 - t);
+  const fl = [-(I + W)];
+  for (let y = 1; y <= n; y++) fl.push(FO + (y === n ? W + Sn : 0));
+  const fa = fl.map((x, y) => 1 / Math.pow(1 + k, y)), pv = fl.map((x, y) => x * fa[y]), VAN = sum(pv);
+  if (Math.abs(VAN) < 20) return null;
+  const anni = fl.map((x, y) => y);
+  return {
+    t: 'Flussi di cassa e VAN di un progetto', tags: ['strategia'],
+    text: `Un progetto richiede oggi un impianto da ${e(I)} (vita ${n} anni, ammortamento a quote costanti${S ? `; alla fine si rivende a ${e(S)}, con valore contabile zero, quindi l'intero ricavo è tassato` : ', nessun valore finale'}) e ${e(W)} di capitale circolante, che si recupera alla fine dell'anno ${n}. Ogni anno: ricavi ${e(R)}, costi monetari ${e(C)}. Aliquota fiscale ${pt(t)}, costo del capitale ${p(k, 0)}. Importi in migliaia di euro.<br>(a) Calcola ammortamento, utile netto e flusso di cassa operativo di ogni anno. (b) Costruisci i flussi di cassa netti dall'anno 0 all'anno ${n}. (c) Calcola il VAN e di' se il progetto conviene.`,
+    sol: `<b>(a)</b> Ammortamento = ${e(I)} / ${n} = <b>${e(amm)}</b>. Utile ante imposte = ${e(R)} − ${e(C)} − ${e(amm)} = ${e(EBIT)}; imposte ${pt(t)} = ${f(T, 1)}; utile netto = <b>${f(UN, 1)}</b>.<br>Flusso operativo = utile netto + ammortamento = ${f(UN, 1)} + ${e(amm)} = <b>${f(FO, 1)}</b> (oppure ricavi − costi monetari − imposte). L'ammortamento non esce di cassa, ma fa risparmiare ${e(amm)} × ${pt(t)} = ${f(amm * t, 1)} di imposte.<br>` +
+      `<b>(b)</b> Anno 0: −${e(I)} − ${e(W)} = ${e(fl[0])}. Anni 1–${n - 1}: ${f(FO, 1)}. Anno ${n}: ${f(FO, 1)} + ${e(W)} di circolante recuperato${S ? ` + realizzo netto ${e(S)} × (1 − ${pt(t)}) = ${f(Sn, 1)}` : ''} = ${f(fl[n], 1)}.<br>` +
+      tab(['Anno', ...anni], [['Flusso netto', ...fl.map(x => f(x, 1))], [`Fattore 1 / (1 + ${f(k, 2)})<sup>t</sup>`, ...fa.map(x => f(x, 3))], ['Valore attuale', ...pv.map(x => f(x, 1))]]) +
+      `<b>(c)</b> VAN = somma dei valori attuali = <b>${f(VAN, 1)}</b>: ${VAN > 0 ? 'positivo, il progetto <b>crea valore</b> e conviene' : 'negativo, il progetto <b>non crea valore</b> al costo del capitale dato'}.<br>Errore tipico: attualizzare l'utile netto invece del flusso di cassa, contando due volte l'investimento.`,
+    ans: [{ l: 'Ammortamento annuo', v: amm, u: 'n' }, { l: 'Flusso di cassa operativo annuo', v: FO, u: 'n', d: 1 }, { l: `Flusso netto dell'anno ${n}`, v: fl[n], u: 'n', d: 1 }, { l: 'VAN', v: VAN, u: 'n', d: 1 }],
+  };
+}
+
+/* ================================================================ 16 · strategia: EVA */
+function gEVA() {
+  const CI = ri(10, 80) * 100, DF = rd(CI * pick([0.2, 0.3, 0.4, 0.5, 0.6]), 10), CN = CI - DF;
+  const t = pick([0.24, 0.25, 0.275, 0.3]), UO = rd(CI * rf(0.05, 0.17) / (1 - t), 10);
+  const OF = rd(DF * pick([0.03, 0.04, 0.05, 0.06]), 1), kd = OF / DF, ke = pick([0.08, 0.09, 0.1, 0.11, 0.12]);
+  const NOPAT = UO * (1 - t), WACC = DF / CI * kd * (1 - t) + CN / CI * ke, COSTO = WACC * CI, EVA = NOPAT - COSTO;
+  const RN = (UO - OF) * (1 - t), ROCE = (RN + OF * (1 - t)) / CI;
+  if (RN <= 0 || Math.abs(EVA) < 5) return null;
+  return {
+    t: 'EVA: il reddito che resta dopo aver pagato anche i soci', tags: ['strategia', 'indici'],
+    text: `Un'impresa ha capitale investito ${e(CI)}, finanziato con debiti finanziari ${e(DF)} e capitale netto ${e(CN)}. Il reddito operativo è ${e(UO)}, gli oneri finanziari ${e(OF)}, l'aliquota fiscale ${pt(t)}. I soci si aspettano un rendimento del ${p(ke, 0)} (costo del capitale proprio).<br>(a) Calcola NOPAT e WACC (costo del debito dopo le imposte e costo del capitale proprio, pesati sul capitale investito). (b) Calcola l'EVA. (c) Calcola il reddito netto e confrontalo con l'EVA.`,
+    sol: `<b>(a)</b> NOPAT = reddito operativo × (1 − t) = ${e(UO)} × ${f(1 - t, 3)} = <b>${f(NOPAT, 1)}</b>.<br>Costo del debito = OF / DF = ${e(OF)} / ${e(DF)} = ${p(kd, 2)}, dopo le imposte ${p(kd * (1 - t), 2)}.<br>WACC = ${p(kd * (1 - t), 2)} × ${e(DF)}/${e(CI)} + ${p(ke, 0)} × ${e(CN)}/${e(CI)} = <b>${p(WACC, 2)}</b>.<br>` +
+      `<b>(b)</b> Costo del capitale = WACC × CI = ${p(WACC, 2)} × ${e(CI)} = ${f(COSTO, 1)} → <b>EVA = ${f(NOPAT, 1)} − ${f(COSTO, 1)} = ${f(EVA, 1)}</b>: ${EVA > 0 ? "l'impresa <b>crea valore</b>, rende più di quanto costano debiti e capitale dei soci" : "l'impresa <b>distrugge valore</b>: non rende abbastanza da pagare anche quello che si aspettano i soci"}.<br>` +
+      `Collegamento con la prima parte: ROCE = (RN + OF(1 − t)) / CI = ${p(ROCE, 2)}, quindi EVA = (ROCE − WACC) × CI = (${p(ROCE, 2)} − ${p(WACC, 2)}) × ${e(CI)}.<br>` +
+      `<b>(c)</b> Reddito netto = (${e(UO)} − ${e(OF)}) × ${f(1 - t, 3)} = <b>${f(RN, 1)}</b>. ${EVA < 0 ? "L'utile è positivo ma l'EVA è negativo: il reddito netto paga solo i debiti, l'EVA tiene conto anche della remunerazione dei soci." : "Il reddito netto paga solo i debiti; l'EVA è più severo perché toglie anche la remunerazione attesa dai soci, e qui resta comunque positivo."}`,
+    ans: [{ l: 'NOPAT', v: NOPAT, u: 'n', d: 1 }, { l: 'WACC', v: WACC, u: '%', d: 2 }, { l: 'EVA', v: EVA, u: 'n', d: 1 }, { l: 'Reddito netto', v: RN, u: 'n', d: 1 }],
+  };
+}
+
+/* ================================================================ 17 · strategia: struttura dei costi */
+function gCosti() {
+  const cfA = ri(5, 20) * 100, cvA = ri(1, 4), cfB = ri(1, 4) * 50, cvB = cvA + ri(2, 5);
+  if (cfB >= cfA) return null;
+  const qs = (cfA - cfB) / (cvB - cvA), qH = rd(qs * rf(1.4, 2.2), 50), qL = rd(qs * rf(0.3, 0.6), 10);
+  if (qL <= 0 || qH <= qs) return null;
+  const cu = (cf, cv, q) => cf / q + cv, aH = cu(cfA, cvA, qH), aL = cu(cfA, cvA, qL), bH = cu(cfB, cvB, qH), bL = cu(cfB, cvB, qL);
+  return {
+    t: 'Struttura dei costi, economie di scala e calo della domanda', tags: ['strategia'],
+    text: `Impresa A: costi fissi ${e(cfA)}, costo variabile ${cvA} € a unità. Impresa B: costi fissi ${e(cfB)}, costo variabile ${cvB} € a unità.<br>(a) A quale volume le due imprese hanno lo stesso costo totale? (b) Calcola il costo per unità di A e di B a ${e(qH)} unità e a ${e(qL)} unità. (c) Quale delle due ha un vantaggio quando i volumi sono alti, e quale soffre di più se la domanda crolla?`,
+    sol: `<b>(a)</b> ${e(cfA)} + ${cvA}q = ${e(cfB)} + ${cvB}q → ${cvB - cvA}q = ${e(cfA - cfB)} → <b>q ≈ ${f(qs, 1)} unità</b>.<br>` +
+      `<b>(b)</b> Costo per unità = costi fissi / q + costo variabile.<br>A: ${e(cfA)} / ${e(qH)} + ${cvA} = <b>${x2(aH)}</b> € · ${e(cfA)} / ${e(qL)} + ${cvA} = <b>${x2(aL)}</b> € (${p(aL / aH - 1, 0)}).<br>B: ${e(cfB)} / ${e(qH)} + ${cvB} = <b>${x2(bH)}</b> € · ${e(cfB)} / ${e(qL)} + ${cvB} = <b>${x2(bL)}</b> € (${p(bL / bH - 1, 0)}).<br>` +
+      `<b>(c)</b> Sopra ${f(qs, 0)} unità costa meno A: è l'<b>economia di scala</b> che fa da barriera all'ingresso. Ma con costi fissi alti A è molto più sensibile a una <b>contrazione del mercato</b>: i costi fissi restano e si dividono su meno unità, e il suo costo unitario sale molto più di quello di B.`,
+    ans: [{ l: 'Volume di indifferenza (unità)', v: qs, u: 'n', d: 1 }, { l: `Costo unitario di A a ${e(qH)} unità (€)`, v: aH, u: 'x' }, { l: `Costo unitario di A a ${e(qL)} unità (€)`, v: aL, u: 'x' }, { l: `Costo unitario di B a ${e(qH)} unità (€)`, v: bH, u: 'x' }, { l: `Costo unitario di B a ${e(qL)} unità (€)`, v: bL, u: 'x' }],
+  };
+}
+
 /* ---------- catalogo, generazione e controllo delle risposte ---------- */
 const TIPI = [
   ['ritroso', 'Dal ROE allo stato patrimoniale', gRitroso],
@@ -408,6 +515,11 @@ const TIPI = [
   ['leva', 'Leva finanziaria su due anni', gLeva],
   ['assest', 'Costi anticipati e sospesi', gAssest],
   ['eff', 'Giorni di incasso e rotazioni', gEff],
+  ['hhi', 'Strategia · Concentrazione (HHI)', gHHI],
+  ['makebuy', 'Strategia · Fare o comprare', gMakeBuy],
+  ['van', 'Strategia · VAN di un progetto', gVAN],
+  ['eva', 'Strategia · EVA', gEVA],
+  ['costi', 'Strategia · Struttura dei costi', gCosti],
 ];
 
 function genera(id) {
@@ -419,8 +531,8 @@ function genera(id) {
   throw new Error('generatore ' + tipo[0] + ' senza esito');
 }
 
-const UNIT = { '€': '€', '%': '%', x: '', gg: 'giorni' };
-const DEC = { '€': 0, '%': 2, x: 2, gg: 1 };
+const UNIT = { '€': '€', '%': '%', x: '', gg: 'giorni', n: '' };
+const DEC = { '€': 0, '%': 2, x: 2, gg: 1, n: 0 };
 function fmt(a) {
   const d = a.d != null ? a.d : DEC[a.u];
   if (a.u === '%') return p(a.v, d);
@@ -433,7 +545,7 @@ function num(s, u) {
   s = String(s).trim().replace(/[\s€%]|giorni|gg/gi, '').replace(/[−–]/g, '-');
   if (!s) return null;
   if (s.includes(',')) s = s.replace(/\./g, '').replace(',', '.');
-  else if (u === '€' ? /^-?\d{1,3}(\.\d{3})+$/.test(s) : /^-?\d{1,3}(\.\d{3}){2,}$/.test(s)) s = s.replace(/\./g, '');
+  else if (u === '€' || u === 'n' ? /^-?\d{1,3}(\.\d{3})+$/.test(s) : /^-?\d{1,3}(\.\d{3}){2,}$/.test(s)) s = s.replace(/\./g, '');
   const n = Number(s);
   return isFinite(n) ? n : NaN;
 }
@@ -447,6 +559,7 @@ function check(a, s) {
     return Math.abs(n - v * 100) <= tol || (Math.abs(n) <= 1.5 && Math.abs(n * 100 - v * 100) <= tol);
   }
   if (a.u === '€') return Math.abs(n - v) <= Math.max(1.5, Math.abs(v) * 0.002);
+  if (a.u === 'n') return Math.abs(n - v) <= Math.max(1.5, Math.abs(v) * 0.004);
   if (a.u === 'gg') return Math.abs(n - v) <= 0.6;
   return Math.abs(n - v) <= Math.max(0.006, Math.abs(v) * 0.004);
 }

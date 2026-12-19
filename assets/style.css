@@ -152,6 +152,7 @@ h2{font-size:22px;line-height:1.2;margin:36px 0 12px}
 .cmp tr:first-child th:first-child{background:none;border:0}
 .cmp th{color:var(--navy);font-weight:650;width:16%}
 .cmp td{background:var(--form-bg);border:1px solid var(--form-bd)}
+.cmp.yrs th{width:auto}.cmp.yrs tr>th:first-child{width:24%;min-width:150px}.cmp.yrs td,.cmp.yrs tr:first-child th{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 .cmp tr:nth-child(3) td{background:var(--bg);border-color:var(--wire)}
 .cmp tr.roc td{background:var(--key-bg);border-color:var(--sec-bd);text-align:center}
 
