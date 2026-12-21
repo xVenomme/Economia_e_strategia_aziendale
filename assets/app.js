@@ -184,7 +184,7 @@ function home() {
 }
 
 function legend() {
-  return [['sec', 'Argomento'], ['key', 'Concetto chiave'], ['def', 'Definizione'], ['form', 'Formula o scrittura (D/A)'], ['ex', 'Esempio'], ['warn', 'Errore tipico']]
+  return [['sec', 'Argomento'], ['key', 'Concetto chiave'], ['def', 'Definizione'], ['form', 'Formula o scrittura (dare e avere)'], ['ex', 'Esempio'], ['warn', 'Errore tipico']]
     .map(([c, t]) => `<span class="box ${c}">${t}</span>`).join('');
 }
 
@@ -510,7 +510,7 @@ function exIntro(pane) {
         </div>
         <div class="panel">
           <h3>Convenzioni del docente</h3>
-          <p style="margin:0">ROE = RN / CN · ROCE = (RN + OF(1 − t)) / (DF + CN) · ROI = UO / CI prima delle imposte · CI = CCNO + immobilizzazioni nette · CCNO = attività correnti − debiti di regolamento (TFR compreso) · liquidità = AC / PC. Riepilogo nel <a href="#cap-11">capitolo 11, sezione 11E</a> e nel <a href="#formulario">formulario</a>.</p>
+          <p style="margin:0">ROE = reddito netto / capitale netto · ROCE = (reddito netto + oneri finanziari × (1 − t)) / (debiti finanziari + capitale netto) · ROI = risultato operativo / capitale investito prima delle imposte · capitale investito = capitale circolante netto operativo + immobilizzazioni nette · capitale circolante netto operativo = attività correnti − debiti di regolamento (TFR compreso) · liquidità = attività correnti / passività correnti. Riepilogo nel <a href="#cap-11">capitolo 11, sezione 11E</a> e nel <a href="#formulario">formulario</a>.</p>
         </div>
       </aside>
     </div>`;

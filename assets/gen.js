@@ -47,8 +47,8 @@ const tcs = (...c) => `<div class="tgrid">${c.join('')}</div>`;
 const conto = rows => tab(null, rows.map(([l, v]) => l.startsWith('=') ? [b(l.slice(1).trim()), b(e(v))] : [l, e(v)]));
 
 /* ================================================================ 1 · dal ROE allo stato patrimoniale */
-const DFK = [[0.2, 'pari a un quinto del capitale netto', '0,2 × CN'], [0.25, 'pari a un quarto del capitale netto', '0,25 × CN'], [0.5, 'pari alla metà del capitale netto', 'CN / 2'],
-  [1, 'uguali al capitale netto', 'CN'], [1.5, 'pari a una volta e mezza il capitale netto', '1,5 × CN'], [2, 'pari al doppio del capitale netto', '2 × CN']];
+const DFK = [[0.2, 'pari a un quinto del capitale netto', '0,2 × capitale netto'], [0.25, 'pari a un quarto del capitale netto', '0,25 × capitale netto'], [0.5, 'pari alla metà del capitale netto', 'Capitale netto / 2'],
+  [1, 'uguali al capitale netto', 'Capitale netto'], [1.5, 'pari a una volta e mezza il capitale netto', '1,5 × capitale netto'], [2, 'pari al doppio del capitale netto', '2 × capitale netto']];
 
 function gRitroso() {
   const R = ri(5, 40) * 100000, mn = ri(5, 20) / 100, RN = Math.round(R * mn);
@@ -64,13 +64,13 @@ function gRitroso() {
   return {
     t: "Dal ROE allo stato patrimoniale riclassificato e alla liquidità", tags: ['sp', 'indici'],
     text: `Di un'impresa si conoscono: ricavi ${e(R)}; margine netto (reddito netto / ricavi) ${p(mn, 0)}; ROE ${p(roe, 0)}; debiti finanziari ${kt}; attività correnti ${e(AC)}; immobilizzazioni nette ${e(IMN)}. (a) Ricostruisci lo stato patrimoniale riclassificato con il criterio funzionale e con quello finanziario. (b) Considerando trascurabili i debiti finanziari a breve e il TFR, calcola l'indice di liquidità. (c) Quale valore del TFR porterebbe la liquidità a ${f(Lt, 1)}?`,
-    sol: `RN = ${p(mn, 0)} × ${e(R)} = ${b(e(RN))} · CN = RN / ROE = ${e(RN)} / ${f(roe, 2)} = ${b(e(CN))} · DF = ${kf} = ${b(e(DF))} · CI = DF + CN = ${b(e(CI))}.<br>` +
-      `CCNO = CI − immobilizzazioni nette = ${e(CI)} − ${e(IMN)} = ${b(e(CCNO))} → debiti di regolamento = AC − CCNO = ${e(AC)} − ${e(CCNO)} = ${b(e(DR))}.<br><b>(a)</b>` +
-      tab(['Funzionale: impieghi', '', 'Fonti', ''], [['CCNO', e(CCNO), 'Debiti finanziari', e(DF)], ['Immobilizzazioni nette', e(IMN), 'Capitale netto', e(CN)], [b('CI'), b(e(CI)), b('Totale'), b(e(CI))]]) +
+    sol: `Reddito netto = ${p(mn, 0)} × ${e(R)} = ${b(e(RN))} · capitale netto = reddito netto / ROE = ${e(RN)} / ${f(roe, 2)} = ${b(e(CN))} · debiti finanziari = ${kf} = ${b(e(DF))} · capitale investito = debiti finanziari + capitale netto = ${b(e(CI))}.<br>` +
+      `Capitale circolante netto operativo = capitale investito − immobilizzazioni nette = ${e(CI)} − ${e(IMN)} = ${b(e(CCNO))} → debiti di regolamento = attività correnti − capitale circolante netto operativo = ${e(AC)} − ${e(CCNO)} = ${b(e(DR))}.<br><b>(a)</b>` +
+      tab(['Funzionale: impieghi', '', 'Fonti', ''], [['Capitale circolante netto operativo', e(CCNO), 'Debiti finanziari', e(DF)], ['Immobilizzazioni nette', e(IMN), 'Capitale netto', e(CN)], [b('Capitale investito'), b(e(CI)), b('Totale'), b(e(CI))]]) +
       tab(['Finanziario: attivo', '', 'Passivo', ''], [['Attività correnti', e(AC), 'Passività correnti (debiti di regolamento)', e(DR)], ['Immobilizzazioni nette', e(IMN), 'Passività consolidate (debiti finanziari)', e(DF)], ['', '', 'Capitale netto', e(CN)], [b('Totale'), b(e(AC + IMN)), b('Totale'), b(e(DR + DF + CN))]]) +
       `<b>(b)</b> Senza TFR e senza debiti finanziari a breve, i debiti di regolamento sono tutti passività correnti e i debiti finanziari tutti consolidati: liquidità = ${e(AC)} / ${e(DR)} = <b>${x2(L0)}</b>.<br>` +
-      `<b>(c)</b> Servono passività correnti = ${e(AC)} / ${f(Lt, 1)} = ${b(e(PCt))}. Il TFR resta tra i debiti di regolamento (il CCNO non cambia, quindi il totale resta ${e(DR)}) ma è a lungo termine: toglie lo stesso importo dalle passività correnti. TFR = ${e(DR)} − ${e(PCt)} = <b>${e(TFR)}</b>. I debiti finanziari a breve, invece, si aggiungerebbero alle passività correnti e abbasserebbero la liquidità.`,
-    ans: [{ l: 'Capitale netto', v: CN, u: '€' }, { l: 'Debiti finanziari', v: DF, u: '€' }, { l: 'CCNO', v: CCNO, u: '€' }, { l: 'Debiti di regolamento', v: DR, u: '€' }, { l: 'Indice di liquidità (b)', v: L0, u: 'x' }, { l: 'TFR (c)', v: TFR, u: '€' }],
+      `<b>(c)</b> Servono passività correnti = ${e(AC)} / ${f(Lt, 1)} = ${b(e(PCt))}. Il TFR resta tra i debiti di regolamento (il capitale circolante netto operativo non cambia, quindi il totale resta ${e(DR)}) ma è a lungo termine: toglie lo stesso importo dalle passività correnti. TFR = ${e(DR)} − ${e(PCt)} = <b>${e(TFR)}</b>. I debiti finanziari a breve, invece, si aggiungerebbero alle passività correnti e abbasserebbero la liquidità.`,
+    ans: [{ l: 'Capitale netto', v: CN, u: '€' }, { l: 'Debiti finanziari', v: DF, u: '€' }, { l: 'Capitale circolante netto operativo', v: CCNO, u: '€' }, { l: 'Debiti di regolamento', v: DR, u: '€' }, { l: 'Indice di liquidità (b)', v: L0, u: 'x' }, { l: 'TFR (c)', v: TFR, u: '€' }],
   };
 }
 
@@ -90,13 +90,13 @@ function gRoeRoce() {
   return {
     t: "ROE, ROCE, scomposizione del ROCE e liquidità", tags: ['indici', 'leva'],
     text: `Dati di un'impresa: capitale circolante netto operativo ${e(CCNO)}; immobilizzazioni nette ${e(IMN)}; debiti finanziari a breve ${e(DFb)}; mutui ${e(MU)}; debiti verso fornitori ${e(FOR)}; TFR ${e(TFR)}; ricavi ${e(RIC)}; costo del venduto e costi di periodo ${e(COST)}; tasso d'interesse medio sui debiti finanziari ${p(i, 0)}; aliquota fiscale ${p(t, 0)}. (a) Calcola ROE e ROCE. (b) Scomponi il ROCE in profittabilità e rotazione e ritrova il ROE con la formula della leva. (c) Calcola l'indice di liquidità.`,
-    sol: `CI = CCNO + immobilizzazioni nette = ${e(CCNO)} + ${e(IMN)} = ${b(e(CI))} · DF = ${e(DFb)} + ${e(MU)} = ${b(e(DF))} · CN = CI − DF = ${b(e(CN))}.` +
+    sol: `Capitale investito = capitale circolante netto operativo + immobilizzazioni nette = ${e(CCNO)} + ${e(IMN)} = ${b(e(CI))} · debiti finanziari = ${e(DFb)} + ${e(MU)} = ${b(e(DF))} · capitale netto = capitale investito − debiti finanziari = ${b(e(CN))}.` +
       conto([['Ricavi', RIC], ['− Costo del venduto e costi di periodo', COST], ['= Risultato operativo', UO], [`− Oneri finanziari (${p(i, 0)} × ${e(DF)})`, OF], ['= Reddito ante imposte', UAI], [`− Imposte (${p(t, 0)})`, IMP], ['= Reddito netto', RN]]) +
-      `<b>(a)</b> ROE = RN / CN = ${e(RN)} / ${e(CN)} = <b>${p(ROE, 2)}</b> · ROCE = (RN + OF × (1 − t)) / CI = (${e(RN)} + ${e(OF)} × ${f(1 - t, 2)}) / ${e(CI)} = ${e(NOP)} / ${e(CI)} = <b>${p(ROCE, 2)}</b>. (Nella variante usata a volte in aula, prima delle imposte: UO / CI = ${p(ROI, 2)}.)<br>` +
+      `<b>(a)</b> ROE = reddito netto / capitale netto = ${e(RN)} / ${e(CN)} = <b>${p(ROE, 2)}</b> · ROCE = (reddito netto + oneri finanziari × (1 − t)) / capitale investito = (${e(RN)} + ${e(OF)} × ${f(1 - t, 2)}) / ${e(CI)} = ${e(NOP)} / ${e(CI)} = <b>${p(ROCE, 2)}</b>. (Nella variante usata a volte in aula, prima delle imposte: risultato operativo / capitale investito = ${p(ROI, 2)}.)<br>` +
       `<b>(b)</b> Profittabilità = ${e(NOP)} / ${e(RIC)} = ${p(PRO, 2)} · rotazione = ${e(RIC)} / ${e(CI)} = ${f(ROT, 3)} → ${p(PRO, 2)} × ${f(ROT, 3)} = ${p(ROCE, 2)} ✔<br>` +
-      `Leva: costo netto del debito i × (1 − t) = ${p(kn, 2)}; DF / CN = ${f(lev, 3)} → ROE = ${p(ROCE, 2)} + (${p(ROCE, 2)} − ${p(kn, 2)}) × ${f(lev, 3)} = <b>${p(ROCE + (ROCE - kn) * lev, 2)}</b> ✔ ` +
+      `Leva: costo netto del debito i × (1 − t) = ${p(kn, 2)}; debiti finanziari / capitale netto = ${f(lev, 3)} → ROE = ${p(ROCE, 2)} + (${p(ROCE, 2)} − ${p(kn, 2)}) × ${f(lev, 3)} = <b>${p(ROCE + (ROCE - kn) * lev, 2)}</b> ✔ ` +
       (ROCE > kn ? 'La leva è positiva: il debito costa meno di quanto rende la gestione e alza il ROE sopra il ROCE.' : 'La leva è negativa: il debito costa più di quanto rende la gestione e porta il ROE sotto il ROCE.') +
-      `<br><b>(c)</b> Nel CCNO sono già sottratti i debiti di regolamento (fornitori e, come in aula, il TFR): attività correnti = ${e(CCNO)} + ${e(FOR)} + ${e(TFR)} = ${b(e(AC))}. Passività correnti = fornitori + debiti finanziari a breve = ${e(FOR)} + ${e(DFb)} = ${b(e(PC))} (TFR e mutui sono a lungo). Liquidità = ${e(AC)} / ${e(PC)} = <b>${x2(LIQ)}</b>.`,
+      `<br><b>(c)</b> Nel capitale circolante netto operativo sono già sottratti i debiti di regolamento (fornitori e, come in aula, il TFR): attività correnti = ${e(CCNO)} + ${e(FOR)} + ${e(TFR)} = ${b(e(AC))}. Passività correnti = fornitori + debiti finanziari a breve = ${e(FOR)} + ${e(DFb)} = ${b(e(PC))} (TFR e mutui sono a lungo). Liquidità = ${e(AC)} / ${e(PC)} = <b>${x2(LIQ)}</b>.`,
     ans: [{ l: 'Reddito netto', v: RN, u: '€' }, { l: 'ROE', v: ROE, u: '%' }, { l: 'ROCE', v: ROCE, u: '%' }, { l: 'Indice di liquidità', v: LIQ, u: 'x' }],
   };
 }
@@ -137,18 +137,18 @@ function gVoce() {
   const cell = x => [(x === 'fondo' ? '− ' : '') + VOCI[x] + (x === miss ? ' (mancante)' : ''), x === miss ? b(e(v[x])) : e(v[x])];
   const rows = [];
   for (let r = 0; r < Math.max(ia.length, ip.length); r++) rows.push([...(ia[r] ? cell(ia[r]) : ['', '']), ...(ip[r] ? cell(ip[r]) : ['', ''])]);
-  rows.push([b('Totale attivo'), b(e(AC + IMN)), b('Totale passività e CN'), b(e(PC + PL + CN))]);
+  rows.push([b('Totale attivo'), b(e(AC + IMN)), b('Totale passività e capitale netto'), b(e(PC + PL + CN))]);
   return {
     t: "Voce mancante, riclassificazione finanziaria e funzionale", tags: ['sp', 'indici'],
-    text: `Saldi di fine esercizio (euro): ${elenco}. (a) Trova la voce mancante. (b) Riclassifica lo stato patrimoniale con il criterio finanziario e calcola l'indice di liquidità. (c) Riclassifica con il criterio funzionale: quanto valgono il capitale investito e l'indice di indebitamento DF / CN?`,
+    text: `Saldi di fine esercizio (euro): ${elenco}. (a) Trova la voce mancante. (b) Riclassifica lo stato patrimoniale con il criterio finanziario e calcola l'indice di liquidità. (c) Riclassifica con il criterio funzionale: quanto valgono il capitale investito e l'indice di indebitamento debiti finanziari / capitale netto?`,
     sol: `<b>(a)</b> Si classificano le voci e si impone il duplice aspetto, attività = passività + capitale netto. Il fondo ammortamento si sottrae dagli impianti.` +
       tab(['Attività', '', 'Passività e capitale netto', ''], rows) +
       `${VOCI[miss]} = <b>${e(v[miss])}</b>.<br>` +
-      `<b>(b)</b> Attività correnti = cassa, crediti, rimanenze${v.anticipati ? ', costi anticipati' : ''} = ${b(e(AC))} · immobilizzazioni nette = ${b(e(IMN))} · passività correnti = fornitori, debiti tributari${v.sospesi ? ', costi sospesi' : ''}${v.banche ? ', banche a breve' : ''} = ${b(e(PC))} · passività consolidate (mutui e TFR) = ${b(e(PL))} · CN = ${b(e(CN))}.<br>Liquidità = ${e(AC)} / ${e(PC)} = <b>${x2(LIQ)}</b>.<br>` +
-      `<b>(c)</b> Debiti di regolamento = fornitori + tributari${v.sospesi ? ' + costi sospesi' : ''} + TFR = ${e(DR)} → CCNO = ${e(AC)} − ${e(DR)} = ${b(e(CCNO))} · debiti finanziari = ${v.banche ? 'banche a breve + ' : ''}mutui = ${b(e(DF))}.` +
-      tab(['Funzionale: impieghi', '', 'Fonti', ''], [['CCNO', e(CCNO), 'Debiti finanziari', e(DF)], ['Immobilizzazioni nette', e(IMN), 'Capitale netto', e(CN)], [b('CI'), b(e(CI)), b('Totale'), b(e(DF + CN))]]) +
-      `Indebitamento DF / CN = ${e(DF)} / ${e(CN)} = <b>${x2(IND)}</b> (quota dei debiti sulle fonti: ${p(DF / CI, 1)}).`,
-    ans: [{ l: VOCI[miss], v: v[miss], u: '€' }, { l: 'Indice di liquidità', v: LIQ, u: 'x' }, { l: 'Capitale investito', v: CI, u: '€' }, { l: 'Indebitamento DF / CN', v: IND, u: 'x' }],
+      `<b>(b)</b> Attività correnti = cassa, crediti, rimanenze${v.anticipati ? ', costi anticipati' : ''} = ${b(e(AC))} · immobilizzazioni nette = ${b(e(IMN))} · passività correnti = fornitori, debiti tributari${v.sospesi ? ', costi sospesi' : ''}${v.banche ? ', banche a breve' : ''} = ${b(e(PC))} · passività consolidate (mutui e TFR) = ${b(e(PL))} · capitale netto = ${b(e(CN))}.<br>Liquidità = ${e(AC)} / ${e(PC)} = <b>${x2(LIQ)}</b>.<br>` +
+      `<b>(c)</b> Debiti di regolamento = fornitori + tributari${v.sospesi ? ' + costi sospesi' : ''} + TFR = ${e(DR)} → capitale circolante netto operativo = ${e(AC)} − ${e(DR)} = ${b(e(CCNO))} · debiti finanziari = ${v.banche ? 'banche a breve + ' : ''}mutui = ${b(e(DF))}.` +
+      tab(['Funzionale: impieghi', '', 'Fonti', ''], [['Capitale circolante netto operativo', e(CCNO), 'Debiti finanziari', e(DF)], ['Immobilizzazioni nette', e(IMN), 'Capitale netto', e(CN)], [b('Capitale investito'), b(e(CI)), b('Totale'), b(e(DF + CN))]]) +
+      `Indebitamento (debiti finanziari / capitale netto) = ${e(DF)} / ${e(CN)} = <b>${x2(IND)}</b> (quota dei debiti sulle fonti: ${p(DF / CI, 1)}).`,
+    ans: [{ l: VOCI[miss], v: v[miss], u: '€' }, { l: 'Indice di liquidità', v: LIQ, u: 'x' }, { l: 'Capitale investito', v: CI, u: '€' }, { l: 'Indebitamento (debiti finanziari / capitale netto)', v: IND, u: 'x' }],
   };
 }
 
@@ -176,12 +176,12 @@ function gCespite() {
     t: "Macchinario: acquisto, ammortamento pro rata e vendita", tags: ['cespiti', 'scritture'],
     text: `Il 1° ${MESI[m - 1]} ${Y} un'impresa acquista un macchinario a ${e(P)}${ACC ? `, più ${e(ACC)} di trasporto e installazione` : ''}, pagando ${meta ? 'metà in contanti e metà a 90 giorni' : 'in contanti'}. Vita utile ${n} anni, valore residuo ${VR ? e(VR) : 'nullo'}, ammortamento lineare a mesi interi (il mese di acquisto conta per intero). Il ${fineMese(ms, Y + s)} ${MESI[ms - 1]} ${Y + s} il macchinario viene venduto in contanti a ${e(PV)}. Registra l'acquisto, gli ammortamenti e la vendita e calcola la plusvalenza o la minusvalenza.`,
     sol: `Costo storico = ${ACC ? `${e(P)} + ${e(ACC)} = ` : ''}<b>${e(C)}</b>${ACC ? ' (gli oneri accessori si capitalizzano)' : ''} · base ammortizzabile = ${e(C)} − ${e(VR)} = ${e(B)} · quota annua = ${e(B)} / ${n} = <b>${f(q, q % 1 ? 2 : 0)}</b>, cioè ${f(q / 12, 2)} al mese.<br><b>Acquisto</b>` + acq +
-      `<b>Ammortamenti</b> (ogni 31/12, e alla data di vendita per i mesi dell'ultimo anno): D Ammortamento / A Fondo ammortamento.` +
+      `<b>Ammortamenti</b> (ogni 31/12, e alla data di vendita per i mesi dell'ultimo anno): dare Ammortamento / avere Fondo ammortamento.` +
       tab(['Anno', 'Mesi', 'Quota', 'Fondo'], righe) +
       `Primo anno: ${f(q, q % 1 ? 2 : 0)} × ${m1}/12 = <b>${e(q1)}</b>. Alla vendita il fondo è <b>${e(F)}</b> e il valore netto ${e(C)} − ${e(F)} = <b>${e(VN)}</b>. ` +
       `Prezzo ${e(PV)} ${PM > 0 ? '>' : '<'} valore netto → <b>${PM > 0 ? 'plusvalenza' : 'minusvalenza'} di ${e(Math.abs(PM))}</b>.<br><b>Vendita</b> (si stornano il bene e il suo fondo)` + vend +
       tcs(tc('Macchinari', [[C, `1/${m}/${String(Y).slice(2)}`]], [[C, 'vendita']], 'saldo 0'), tc('Fondo ammortamento', [[F, 'vendita']], anni.map(([y], j) => [quote[j], String(y)]), 'saldo 0'),
-        PM > 0 ? tc('Plusvalenza (CE)', [], [[PM, '']]) : tc('Minusvalenza (CE)', [[-PM, '']], [])),
+        PM > 0 ? tc('Plusvalenza (conto economico)', [], [[PM, '']]) : tc('Minusvalenza (conto economico)', [[-PM, '']], [])),
     ans: [{ l: 'Costo storico', v: C, u: '€' }, { l: 'Quota del primo anno', v: q1, u: '€' }, { l: 'Fondo alla vendita', v: F, u: '€' }, { l: 'Plusvalenza (+) o minusvalenza (−)', v: PM, u: '€' }],
   };
 }
@@ -215,7 +215,7 @@ function gMetodi() {
     sol: `Base ammortizzabile = ${e(C)} − ${e(VR)} = <b>${e(B)}</b>: con ogni metodo il fondo arriva a ${e(B)} e il valore netto finale è ${e(VR)}.<br>` +
       `Regole: lineare ${e(B)} / ${n} = ${e(B / n)} · accelerato, somma degli anni (1 + … + ${n} = ${S}): ${fr} · decelerato: ${fc} · per unità: ${e(B)} / ${e(U)} pezzi = ${f(rate, rate % 1 ? 2 : 0)} € a pezzo.` +
       tab(['', 'Lineare', 'Accelerato', 'Decelerato', 'Per unità'], rows, 'mtab nums') +
-      `Ogni anno la scrittura è D Ammortamento / A Fondo ammortamento. <b>(b)</b> Sceglierei ${sc[2]}. Il criterio è sempre la competenza: il costo del bene va distribuito come i benefici che produce.`,
+      `Ogni anno la scrittura è dare Ammortamento / avere Fondo ammortamento. <b>(b)</b> Sceglierei ${sc[2]}. Il criterio è sempre la competenza: il costo del bene va distribuito come i benefici che produce.`,
     ans: [{ l: 'Quota anno 1, accelerato', v: M.acc[0], u: '€' }, { l: 'Fondo fine anno 2, decelerato', v: FM.dec[1], u: '€' }, { l: 'Quota anno 2, per unità', v: M.uni[1], u: '€' }, { l: 'Valore netto fine anno 1, lineare', v: C - FM.lin[0], u: '€' }],
   };
 }
@@ -302,7 +302,7 @@ function gCE() {
       `<b>(b)</b> Costi operativi = ${e(CDV)} + ${e(CP)} = ${e(COP)} → fissi ${p(fis, 0)} = <b>${e(CF)}</b>, variabili = <b>${e(CV)}</b>.` +
       conto([['Ricavi', RIC], ['− Costi variabili', CV], [`= Margine di contribuzione (${p(mdcp, 1)})`, MDC], ['− Costi fissi', CF], ['= Risultato operativo', MDC - CF]]) +
       `Il risultato operativo è lo stesso (${e(UO)}); cambia l'informazione: ogni euro di ricavi in più porta ${f(mdcp, 2)} € di margine. Ricavi di pareggio = costi fissi / margine di contribuzione % = ${e(CF)} / ${f(mdcp, 4)} = <b>${e(BEP)}</b> (margine di sicurezza: ${p(1 - BEP / RIC, 1)} dei ricavi).` +
-      (roe ? `<br><b>(c)</b> CN = RN / ROE = ${e(RN)} / ${f(roe, 2)} = <b>${e(CN)}</b>.` : ''),
+      (roe ? `<br><b>(c)</b> capitale netto = reddito netto / ROE = ${e(RN)} / ${f(roe, 2)} = <b>${e(CN)}</b>.` : ''),
     ans,
   };
 }
@@ -325,7 +325,7 @@ function gProd() {
       `Costo del venduto = prodotti finiti iniziali + costo dei beni prodotti − prodotti finiti finali = ${e(PFi)} + ${e(CBP)} − ${e(PFf)} = <b>${e(CDV)}</b><br>` +
       `Margine lordo = ${e(RIC)} − ${e(CDV)} = <b>${e(RIC - CDV)}</b> (${p((RIC - CDV) / RIC, 1)} dei ricavi).<br>` +
       `Scritture del flusso: ` + scr(['Semilavorati', MPU, 0], ['Materie prime', 0, MPU], ['Semilavorati', MOD + CIP, 0], ['Cassa, debiti, fondi ammortamento…', 0, MOD + CIP], ['Prodotti finiti', CBP, 0], ['Semilavorati', 0, CBP], ['Costo del venduto', CDV, 0], ['Prodotti finiti', 0, CDV]) +
-      tcs(tc('Materie prime', [[MPi, 'iniz.'], [ACQ, 'acquisti']], [[MPU, 'a semil.']], 'saldo ' + e(MPf)), tc('Semilavorati', [[SLi, 'iniz.'], [MPU, 'MP'], [MOD, 'MOD'], [CIP, 'indiretti']], [[CBP, 'a prod. finiti']], 'saldo ' + e(SLf)), tc('Prodotti finiti', [[PFi, 'iniz.'], [CBP, 'prodotti']], [[CDV, 'venduti']], 'saldo ' + e(PFf))) +
+      tcs(tc('Materie prime', [[MPi, 'iniziali'], [ACQ, 'acquisti']], [[MPU, 'a semilavorati']], 'saldo ' + e(MPf)), tc('Semilavorati', [[SLi, 'iniziali'], [MPU, 'Materie prime'], [MOD, 'Manodopera diretta'], [CIP, 'indiretti']], [[CBP, 'a prodotti finiti']], 'saldo ' + e(SLf)), tc('Prodotti finiti', [[PFi, 'iniziali'], [CBP, 'prodotti']], [[CDV, 'venduti']], 'saldo ' + e(PFf))) +
       `Sono costi di prodotto: restano nelle rimanenze finché il prodotto non è venduto; i costi commerciali e amministrativi sono costi di periodo e non passano da questi conti.`,
     ans: [{ l: 'Materie prime utilizzate', v: MPU, u: '€' }, { l: 'Costo di produzione del periodo', v: CPP, u: '€' }, { l: 'Costo dei beni prodotti', v: CBP, u: '€' }, { l: 'Costo del venduto', v: CDV, u: '€' }],
   };
@@ -347,10 +347,10 @@ function gLeva() {
   return {
     t: "Leva finanziaria: il ROE è cambiato per la gestione o per il debito?", tags: ['indici', 'leva'],
     text: `Migliaia di euro, anno 1 → anno 2: debiti finanziari ${e(DF1)} → ${e(DF2)}; capitale netto ${e(CN1)} → ${e(CN2)}; reddito netto ${e(RN1)} → ${e(RN2)}; interessi passivi ${f(OF1, 1)} → ${f(OF2, 1)}; aliquota ${p(t, 0)}. (a) L'obiettivo era aumentare del ${p(obj, 0)} la redditività degli azionisti: è stato raggiunto? (b) Come si spiega la variazione del ROE? Dal punto di vista operativo la gestione è migliorata?`,
-    sol: `<b>(a)</b> ROE = RN / CN: anno 1 ${e(RN1)} / ${e(CN1)} = <b>${p(A.ROE, 2)}</b>; anno 2 ${e(RN2)} / ${e(CN2)} = <b>${p(B.ROE, 2)}</b>. Variazione relativa ${p(var_, 1)} → obiettivo <b>${ok ? 'raggiunto' : 'non raggiunto'}</b>` +
+    sol: `<b>(a)</b> ROE = reddito netto / capitale netto: anno 1 ${e(RN1)} / ${e(CN1)} = <b>${p(A.ROE, 2)}</b>; anno 2 ${e(RN2)} / ${e(CN2)} = <b>${p(B.ROE, 2)}</b>. Variazione relativa ${p(var_, 1)} → obiettivo <b>${ok ? 'raggiunto' : 'non raggiunto'}</b>` +
       ` (se per «${p(obj, 0)}» si intendessero punti percentuali servirebbe un ROE di ${p(A.ROE + obj, 2)}: ${B.ROE >= A.ROE + obj ? 'raggiunto' : 'non raggiunto'}).<br>` +
-      `<b>(b)</b> CI = DF + CN: ${e(A.CI)} → ${e(B.CI)}. ROCE = (RN + OF × (1 − t)) / CI: anno 1 (${e(RN1)} + ${f(OF1 * (1 - t), 2)}) / ${e(A.CI)} = <b>${p(A.ROCE, 2)}</b>; anno 2 (${e(RN2)} + ${f(OF2 * (1 - t), 2)}) / ${e(B.CI)} = <b>${p(B.ROCE, 2)}</b> → la gestione operativa è <b>${opMeglio ? 'migliorata' : 'peggiorata'}</b>.<br>` +
-      `Costo netto del debito i × (1 − t): ${p(A.kn, 2)} → ${p(B.kn, 2)}; DF / CN: ${f(A.lev, 3)} → ${f(B.lev, 3)}. Verifica con la leva, ROE = ROCE + (ROCE − i(1 − t)) × DF / CN: ${lv(A, 1)}; ${lv(B, 2)} ✔<br>` +
+      `<b>(b)</b> capitale investito = debiti finanziari + capitale netto: ${e(A.CI)} → ${e(B.CI)}. ROCE = (reddito netto + oneri finanziari × (1 − t)) / capitale investito: anno 1 (${e(RN1)} + ${f(OF1 * (1 - t), 2)}) / ${e(A.CI)} = <b>${p(A.ROCE, 2)}</b>; anno 2 (${e(RN2)} + ${f(OF2 * (1 - t), 2)}) / ${e(B.CI)} = <b>${p(B.ROCE, 2)}</b> → la gestione operativa è <b>${opMeglio ? 'migliorata' : 'peggiorata'}</b>.<br>` +
+      `Costo netto del debito i × (1 − t): ${p(A.kn, 2)} → ${p(B.kn, 2)}; debiti finanziari / capitale netto: ${f(A.lev, 3)} → ${f(B.lev, 3)}. Verifica con la leva, ROE = ROCE + (ROCE − i(1 − t)) × debiti finanziari / capitale netto: ${lv(A, 1)}; ${lv(B, 2)} ✔<br>` +
       (B.ROE > A.ROE && !opMeglio ? `Il ROE sale anche se il ROCE scende: il merito è del <b>maggiore indebitamento</b>, che rende più del suo costo (ROCE > i(1 − t)). Più rendimento per i soci, ma con più rischio e una gestione meno redditizia.`
         : B.ROE > A.ROE ? `Il ROE sale sia perché la gestione rende di più sia per l'effetto della leva, cresciuta con l'indebitamento.`
           : `Il ROE scende: ${opMeglio ? 'la gestione è migliorata, ma la leva non basta a compensare il costo del debito' : 'la gestione rende meno e la leva amplifica il peggioramento'}.`),
@@ -388,7 +388,7 @@ function gEff() {
     text: `Nell'anno un'impresa ha venduto per ${e(V)}${pc ? `, incassando subito il ${p(pc, 0)}` : ', tutto a credito'}. A fine anno i crediti verso clienti sono ${e(CR)}, le rimanenze ${e(RIM)}; il costo del venduto è ${e(CDV)} e il capitale investito ${e(CI)}. Calcola (a) i giorni di incasso dei crediti, (b) la rotazione delle rimanenze e i giorni di magazzino, (c) la rotazione del capitale investito. Che cosa indicano?`,
     sol: `<b>(a)</b> ${pc ? `Vendite a credito = ${p(1 - pc, 0)} × ${e(V)} = ${e(VC)}; ` : ''}vendite a credito giornaliere = ${e(VC)} / 365 = ${f(VC / 365, 2)} → giorni di incasso = ${e(CR)} / ${f(VC / 365, 2)} = <b>${f(GI, 1)} giorni</b>: in media i clienti pagano dopo circa ${f(GI, 0)} giorni.${pc ? ` (Con le vendite totali verrebbero ${f(GIt, 1)} giorni, ma il dato sulla parte incassata subito serve proprio a usare le sole vendite a credito.)` : ''}<br>` +
       `<b>(b)</b> Rotazione delle rimanenze = costo del venduto / rimanenze = ${e(CDV)} / ${e(RIM)} = <b>${x2(ROT)}</b> volte l'anno → giorni di magazzino = 365 / ${x2(ROT)} = <b>${f(GM, 1)} giorni</b>. Si usa il costo del venduto perché anche le rimanenze sono valutate al costo.<br>` +
-      `<b>(c)</b> Rotazione del capitale investito = ricavi / CI = ${e(V)} / ${e(CI)} = <b>${x2(RCI)}</b>: ogni euro investito genera ${x2(RCI)} € di ricavi.<br>` +
+      `<b>(c)</b> Rotazione del capitale investito = ricavi / capitale investito = ${e(V)} / ${e(CI)} = <b>${x2(RCI)}</b>: ogni euro investito genera ${x2(RCI)} € di ricavi.<br>` +
       `Insieme: il denaro resta fermo in magazzino per circa ${f(GM, 0)} giorni e nei crediti per altri ${f(GI, 0)} (ciclo di circa ${f(GM + GI, 0)} giorni). Meno giorni significa meno capitale circolante da finanziare e, a parità di margini, un ROCE più alto (ROCE = profittabilità × rotazione).`,
     ans: [{ l: 'Giorni di incasso', v: GI, u: 'gg' }, { l: 'Rotazione delle rimanenze', v: ROT, u: 'x' }, { l: 'Giorni di magazzino', v: GM, u: 'gg' }, { l: 'Rotazione del capitale investito', v: RCI, u: 'x' }],
   };
@@ -436,7 +436,7 @@ function gMakeBuy() {
     text: `Un'impresa compra ogni anno un componente sul mercato a ${e(P)} € e sostiene costi di transazione (scegliere il fornitore, fare i contratti, controllarli, risolvere le liti) per ${e(Ct)} €. Producendolo in casa avrebbe costi di produzione per ${e(Cp)} € (di cui ${e(M)} € di materiali comprati da terzi) e costi interni di organizzazione per ${e(Ca)} €. Il costo per integrarsi (switching cost, annualizzato) è ${e(Cm)} €.<br>(a) Conviene integrare l'attività? (b) L'impresa ha ricavi per ${e(R)} € e acquista da terzi beni e servizi per ${e(A)} € (componente compreso). Calcola il grado di integrazione verticale oggi e dopo un'eventuale integrazione.`,
     sol: `<b>(a)</b> Regola: si integra se (prezzo + Ct) − (costo di produzione + Ca) &gt; Cm-i.<br>Costo di mercato = ${e(P)} + ${e(Ct)} = ${e(P + Ct)} · costo interno = ${e(Cp)} + ${e(Ca)} = ${e(Cp + Ca)} · differenza = <b>${e(D)}</b>.<br>` +
       (integra ? `${e(D)} &gt; ${e(Cm)} → <b>conviene integrare</b>: comprare fuori costa più che produrre in casa, anche contando il costo per integrarsi.` : `${e(D)} &lt; ${e(Cm)} → <b>conviene continuare a comprare</b>: il risparmio non ripaga il costo per integrarsi.`) + '<br>' +
-      `<b>(b)</b> Grado di integrazione verticale = valore aggiunto / ricavi.<br>Oggi: VA = ${e(R)} − ${e(A)} = ${e(VA1)} → grado = <b>${p(VA1 / R, 1)}</b>.<br>Dopo l'integrazione gli acquisti esterni perdono il componente (${e(P)}) ma si aggiungono i materiali (${e(M)}): ${e(A)} − ${e(P)} + ${e(M)} = ${e(A2)} → VA = ${e(VA2)} → grado = <b>${p(VA2 / R, 1)}</b>. L'impresa fa in casa una parte più grande della catena.`,
+      `<b>(b)</b> Grado di integrazione verticale = valore aggiunto / ricavi.<br>Oggi: valore aggiunto = ${e(R)} − ${e(A)} = ${e(VA1)} → grado = <b>${p(VA1 / R, 1)}</b>.<br>Dopo l'integrazione gli acquisti esterni perdono il componente (${e(P)}) ma si aggiungono i materiali (${e(M)}): ${e(A)} − ${e(P)} + ${e(M)} = ${e(A2)} → valore aggiunto = ${e(VA2)} → grado = <b>${p(VA2 / R, 1)}</b>. L'impresa fa in casa una parte più grande della catena.`,
     ans: [{ l: 'Costo di mercato (prezzo + costi di transazione)', v: P + Ct, u: '€' }, { l: 'Costo interno (produzione + organizzazione)', v: Cp + Ca, u: '€' }, { l: 'Differenza da confrontare con lo switching cost', v: D, u: '€' }, { l: 'Grado di integrazione oggi', v: VA1 / R, u: '%', d: 1 }, { l: "Grado di integrazione dopo l'integrazione", v: VA2 / R, u: '%', d: 1 }],
   };
 }
@@ -476,9 +476,9 @@ function gEVA() {
   return {
     t: 'EVA: il reddito che resta dopo aver pagato anche i soci', tags: ['strategia', 'indici'],
     text: `Un'impresa ha capitale investito ${e(CI)}, finanziato con debiti finanziari ${e(DF)} e capitale netto ${e(CN)}. Il reddito operativo è ${e(UO)}, gli oneri finanziari ${e(OF)}, l'aliquota fiscale ${pt(t)}. I soci si aspettano un rendimento del ${p(ke, 0)} (costo del capitale proprio).<br>(a) Calcola NOPAT e WACC (costo del debito dopo le imposte e costo del capitale proprio, pesati sul capitale investito). (b) Calcola l'EVA. (c) Calcola il reddito netto e confrontalo con l'EVA.`,
-    sol: `<b>(a)</b> NOPAT = reddito operativo × (1 − t) = ${e(UO)} × ${f(1 - t, 3)} = <b>${f(NOPAT, 1)}</b>.<br>Costo del debito = OF / DF = ${e(OF)} / ${e(DF)} = ${p(kd, 2)}, dopo le imposte ${p(kd * (1 - t), 2)}.<br>WACC = ${p(kd * (1 - t), 2)} × ${e(DF)}/${e(CI)} + ${p(ke, 0)} × ${e(CN)}/${e(CI)} = <b>${p(WACC, 2)}</b>.<br>` +
-      `<b>(b)</b> Costo del capitale = WACC × CI = ${p(WACC, 2)} × ${e(CI)} = ${f(COSTO, 1)} → <b>EVA = ${f(NOPAT, 1)} − ${f(COSTO, 1)} = ${f(EVA, 1)}</b>: ${EVA > 0 ? "l'impresa <b>crea valore</b>, rende più di quanto costano debiti e capitale dei soci" : "l'impresa <b>distrugge valore</b>: non rende abbastanza da pagare anche quello che si aspettano i soci"}.<br>` +
-      `Collegamento con la prima parte: ROCE = (RN + OF(1 − t)) / CI = ${p(ROCE, 2)}, quindi EVA = (ROCE − WACC) × CI = (${p(ROCE, 2)} − ${p(WACC, 2)}) × ${e(CI)}.<br>` +
+    sol: `<b>(a)</b> NOPAT = reddito operativo × (1 − t) = ${e(UO)} × ${f(1 - t, 3)} = <b>${f(NOPAT, 1)}</b>.<br>Costo del debito = oneri finanziari / debiti finanziari = ${e(OF)} / ${e(DF)} = ${p(kd, 2)}, dopo le imposte ${p(kd * (1 - t), 2)}.<br>WACC = ${p(kd * (1 - t), 2)} × ${e(DF)}/${e(CI)} + ${p(ke, 0)} × ${e(CN)}/${e(CI)} = <b>${p(WACC, 2)}</b>.<br>` +
+      `<b>(b)</b> Costo del capitale = WACC × capitale investito = ${p(WACC, 2)} × ${e(CI)} = ${f(COSTO, 1)} → <b>EVA = ${f(NOPAT, 1)} − ${f(COSTO, 1)} = ${f(EVA, 1)}</b>: ${EVA > 0 ? "l'impresa <b>crea valore</b>, rende più di quanto costano debiti e capitale dei soci" : "l'impresa <b>distrugge valore</b>: non rende abbastanza da pagare anche quello che si aspettano i soci"}.<br>` +
+      `Collegamento con la prima parte: ROCE = (reddito netto + oneri finanziari × (1 − t)) / capitale investito = ${p(ROCE, 2)}, quindi EVA = (ROCE − WACC) × capitale investito = (${p(ROCE, 2)} − ${p(WACC, 2)}) × ${e(CI)}.<br>` +
       `<b>(c)</b> Reddito netto = (${e(UO)} − ${e(OF)}) × ${f(1 - t, 3)} = <b>${f(RN, 1)}</b>. ${EVA < 0 ? "L'utile è positivo ma l'EVA è negativo: il reddito netto paga solo i debiti, l'EVA tiene conto anche della remunerazione dei soci." : "Il reddito netto paga solo i debiti; l'EVA è più severo perché toglie anche la remunerazione attesa dai soci, e qui resta comunque positivo."}`,
     ans: [{ l: 'NOPAT', v: NOPAT, u: 'n', d: 1 }, { l: 'WACC', v: WACC, u: '%', d: 2 }, { l: 'EVA', v: EVA, u: 'n', d: 1 }, { l: 'Reddito netto', v: RN, u: 'n', d: 1 }],
   };
