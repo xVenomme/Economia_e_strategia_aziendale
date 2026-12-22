@@ -1,0 +1,15 @@
+{
+  "name": "Economia e Strategia Aziendale",
+  "short_name": "Economia",
+  "description": "Appunti, ripasso, esercizi e prove per l'esame di Economia e Strategia Aziendale",
+  "lang": "it",
+  "start_url": "./index.html#home",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#1f3a5f",
+  "icons": [
+    { "src": "assets/icona-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "assets/icona-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

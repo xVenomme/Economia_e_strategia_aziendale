@@ -4,6 +4,7 @@
 const D = window.ESA;
 const app = document.getElementById('app');
 const LETTERS = 'ABCDEF';
+const APP = { rotte: [] }; // funzioni condivise con studio.js, che si aggiunge qui
 let active = null; // quiz in corso, per la tastiera
 let tick = null;   // cronometro della prova casuale
 
@@ -32,6 +33,9 @@ const pct = x => Math.round(x * 100) + '%';
 const shuffle = a => { const b = a.slice(); for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
 const chap = n => D.chapters.find(c => String(c.n) === String(n));
 const part = p => D.chapters.filter(c => (c.part || 1) === p);
+const strip = h => String(h).replace(/<br>/g, ' ').replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
+// identificativo stabile di una domanda: dipende dal testo, non dalla posizione
+const hid = t => { let h = 2166136261; for (const c of strip(t).replace(/^Esame/, '').toLowerCase()) { h ^= c.codePointAt(0); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); };
 const chLabel = n => { const c = chap(n); return c ? c.label : 'Cap. ' + n; };
 const plural = (n, one, many) => n + ' ' + (n === 1 ? one : many);
 
@@ -39,13 +43,14 @@ function setPage(html, title) {
   active = null;
   if (tick) { clearInterval(tick); tick = null; }
   if (cdTick) { clearInterval(cdTick); cdTick = null; }
+  document.body.classList.remove('recall');
   app.innerHTML = html;
   document.title = title ? title + ' · Economia e Strategia Aziendale' : 'Economia e Strategia Aziendale';
   window.scrollTo(0, 0);
 }
 
 function navOn(key) {
-  document.querySelectorAll('[data-nav]').forEach(a => a.classList.toggle('on', a.dataset.nav === key));
+  document.querySelectorAll('[data-nav]').forEach(a => { const on = a.dataset.nav.split(' ').includes(key); a.classList.toggle('on', on); if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
 }
 
 /* ---------- tema chiaro / scuro ---------- */
@@ -100,12 +105,10 @@ function startCountdown() {
     val.innerHTML = [[g, g === 1 ? 'giorno' : 'giorni'], [h, 'ore'], [m, 'minuti'], [sec, 'secondi']].map(([n, l], i) => `<div><b>${i ? String(n).padStart(2, '0') : n}</b><span>${l}</span></div>`).join('');
   };
   const drawPlan = () => {
-    const g = Math.floor((cdTarget() - Date.now()) / 86400000), nCap = D.chapters.length, studio = g - 7;
+    const g = Math.floor((cdTarget() - Date.now()) / 86400000);
     if (g < 0) { plan.innerHTML = ''; return; }
-    plan.innerHTML = studio >= nCap
-      ? `Se tieni l'ultima settimana per le <a href="#esame-prove">prove passate</a> e il <a href="#esame-genera">generatore</a>, hai ${studio} giorni per ${nCap} capitoli: circa <b>${(studio / nCap).toFixed(1).replace('.', ',')} giorni a capitolo</b>.`
-      : g > 7 ? `Meno di un giorno a capitolo: parti da <a href="#esame">che cosa esce più spesso</a>, dal formulario e dal generatore, poi ripassa gli appunti dei capitoli più chiesti.`
-        : `Ultima settimana: rifai le <a href="#esame-prove">prove passate</a> a tempo e allenati con il <a href="#esame-genera">generatore</a>.`;
+    plan.innerHTML = g > 7 ? 'Il piano di studio tiene libera l\'ultima settimana per le <a href="#esame-prove">prove passate</a> a tempo.' : 'Ultima settimana: <a href="#esame-prove">prove passate</a> a tempo, <a href="#ultimogiorno">foglio dell\'ultimo giorno</a> e ripasso.';
+    if (APP.onAppello) APP.onAppello();
   };
   box.querySelector('.cdsel').addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
@@ -114,73 +117,8 @@ function startCountdown() {
     draw(); drawPlan();
   });
   box.querySelector('#cdora').addEventListener('change', e => { if (e.target.value) { store.set('appelloOra', e.target.value); draw(); drawPlan(); } });
-  draw(); drawPlan();
+  draw(); { const f = APP.onAppello; APP.onAppello = null; drawPlan(); APP.onAppello = f; }
   cdTick = setInterval(draw, 1000);
-}
-
-/* ---------- home: il registro dei capitoli ---------- */
-function home() {
-  navOn('home');
-  const best = store.get('best', {});
-  const row = c => {
-    const b = best['cap-' + c.n];
-    const src = c.book;
-    return `<div class="lrow">
-      <div class="lrow-n">${c.n}</div>
-      <div class="lrow-t"><a href="#cap-${c.n}">${c.title}</a>
-        <div class="lrow-meta">${src} · ${plural(c.sections.length, 'schema', 'schemi')} · ${c.quiz.length} domande · ${c.open.length} aperte · ${plural(c.ex.length, 'esercizio', 'esercizi')}</div>
-        <div class="lrow-links"><a href="#cap-${c.n}">Appunti</a><a href="#cap-${c.n}-quiz">Quiz</a><a href="#cap-${c.n}-aperte">Domande aperte</a>${c.ex.length ? `<a href="#cap-${c.n}-esercizi">Esercizi</a>` : ''}</div>
-      </div>
-      <div class="score">${b == null ? 'quiz da fare' : `<b>${pct(b)}</b>miglior quiz`}<div class="bar"><i style="width:${b == null ? 0 : Math.round(b * 100)}%"></i></div></div>
-    </div>`;
-  };
-  const p1 = part(1), p2 = part(2), all = D.chapters;
-  const tried = all.filter(c => best['cap-' + c.n] != null);
-  const avg = tried.length ? tried.reduce((s, c) => s + best['cap-' + c.n], 0) / tried.length : 0;
-  const nQ = all.reduce((s, c) => s + c.quiz.length, 0);
-  const sim = store.get('sim', null);
-  const E = D.esame;
-  setPage(`
-    <h1>Ripasso per l'esame</h1>
-    <p class="lead">Tutto il programma in un posto: per ogni capitolo gli appunti a schemi, scritti in modo semplice, un quiz con la spiegazione di ogni risposta, le domande aperte con la risposta da esame e gli esercizi svolti. Nella pagina <a href="#esame">Esame</a> trovi le ${E.prove.length} prove passate risolte, il metodo per gli esercizi e la teoria che esce più spesso.</p>
-    <div class="home">
-      <div class="ledgers">
-        <section class="ledger" aria-label="Prima parte: il bilancio">
-          <div class="ledger-part">Parte prima · <b>Il bilancio</b> <span>Anthony, Hawkins, Macrì, Merchant, <i>Il Bilancio</i></span></div>
-          <div class="ledger-head"><span>Cap.</span><span>Argomento</span><span style="text-align:right">Quiz</span></div>
-          ${p1.map(row).join('')}
-        </section>
-        <section class="ledger" aria-label="Seconda parte: la gestione strategica">
-          <div class="ledger-part">Parte seconda · <b>La gestione strategica</b> <span>Caroli, <i>Economia e gestione sostenibile delle imprese</i>, e slide delle lezioni 1, 2, 3, 6 e 8 (corso da 6 CFU)</span></div>
-          <div class="ledger-head"><span>Mod.</span><span>Argomento</span><span style="text-align:right">Quiz</span></div>
-          ${p2.map(row).join('')}
-        </section>
-      </div>
-      <aside class="side">
-        ${countdownPanel()}
-        <div class="panel accent">
-          <h3>Preparazione all'esame</h3>
-          <p>Le ${E.prove.length} prove dal 2021 al 2026 svolte passo per passo, il metodo per ogni tipo di esercizio, le ${E.teoria.length} domande di teoria più frequenti e una prova casuale da fare a tempo, più un generatore di esercizi con numeri sempre nuovi.</p>
-          <div class="btns"><a class="btn solid" href="#esame">Vai all'esame</a><a class="btn" href="#esame-prova">Prova casuale</a><a class="btn" href="#esame-genera">Generatore</a></div>
-        </div>
-        <div class="panel">
-          <h3>Simulazione a quiz</h3>
-          <p>Domande a risposta multipla pescate a rotazione da tutti i capitoli della parte che scegli, con il punteggio per capitolo alla fine.</p>
-          ${sim ? `<p class="muted">Ultima simulazione: <b>${sim.ok}/${sim.n}</b> (${pct(sim.ok / sim.n)})</p>` : ''}
-          <a class="btn" href="#simulazione">Inizia una simulazione</a>
-        </div>
-        <div class="panel">
-          <h3>I tuoi progressi</h3>
-          <div class="stat"><div><b>${tried.length}/${all.length}</b>capitoli con il quiz fatto</div><div><b>${tried.length ? pct(avg) : '–'}</b>media dei migliori</div><div><b>${nQ}</b>domande a quiz</div></div>
-          <p class="muted" style="font-size:14px;margin:0">I punteggi restano salvati solo in questo browser.</p>
-        </div>
-        <div class="panel">
-          <h3>Come si leggono gli schemi</h3>
-          <div class="legend" style="margin:0">${legend()}</div>
-        </div>
-      </aside>
-    </div>`);
-  startCountdown();
 }
 
 function legend() {
@@ -191,15 +129,16 @@ function legend() {
 /* ---------- pagina del capitolo ---------- */
 function chapter(n, tab) {
   const c = chap(n);
-  if (!c) return home();
+  if (!c) { location.replace('#home'); return; }
   navOn('home');
+  store.set('last', { h: location.hash, t: c.label + (tab === 'riassunto' ? '' : ' · ' + tab), n: c.n });
   const i = D.chapters.indexOf(c), prev = D.chapters[i - 1], next = D.chapters[i + 1];
   const tabs = [['riassunto', 'Appunti', c.sections.length], ['quiz', 'Quiz', c.quiz.length], ['aperte', 'Domande aperte', c.open.length], ['esercizi', 'Esercizi', c.ex.length]];
   const href = t => `#cap-${n}${t === 'riassunto' ? '' : '-' + t}`;
   const tabName = tabs.find(t => t[0] === tab)[1];
   const p2 = c.part === 2;
   setPage(`
-    <div class="crumb"><a href="#home">Capitoli</a> › ${p2 ? 'Parte seconda · La gestione strategica · ' + c.book : 'Parte prima · Il bilancio · capitolo ' + n + ' · ' + c.book}</div>
+    <div class="crumb"><a href="#home">Studio</a> › ${p2 ? 'Parte seconda · La gestione strategica · ' + c.book : 'Parte prima · Il bilancio · capitolo ' + n + ' · ' + c.book}</div>
     <div class="ch-head">
       <h1>${c.n}. ${c.title}</h1>
       <div class="inbrief"><b>${p2 ? 'Il modulo' : 'Il capitolo'} in breve.</b> ${c.intro}</div>
@@ -212,49 +151,91 @@ function chapter(n, tab) {
     </div>`, `${c.label} · ${tabName}`);
   const pane = document.getElementById('pane');
   if (tab === 'riassunto') summary(c, pane);
-  else if (tab === 'quiz') quiz(pane, c.quiz.map(q => Object.assign({ ch: c.n }, q)), { key: 'cap-' + n, title: `Quiz · ${c.label}`, back: `#cap-${n}` });
+  else if (tab === 'quiz') quizSetup(c, pane);
   else if (tab === 'aperte') openQs(c, pane);
   else exercises(c, pane);
 }
 
 function summary(c, pane) {
+  const E = D.esame, N = E.prove.length, F = window.FIG ? window.FIG.sez : {};
+  const note = store.get('note', {});
+  const badge = s => (D.sezTag && D.sezTag[s.code] || []).map(t => { const k = freq().find(x => x[0] === t); return k ? `<a class="exb" href="#esame-prove" data-tag="${t}" title="Vedi le domande uscite">Esame: ${E.tags[t].split(':')[0]} · ${k[1]} prove su ${N}</a>` : ''; }).join('');
   pane.innerHTML = `
+    <div class="stools">
+      <div class="spills" role="group" aria-label="Argomenti">${c.sections.map(s => `<button data-go="s-${s.code}" class="${APP.letta(s.code) ? 'fatta' : ''}" title="${strip(s.title)}">${s.code}</button>`).join('')}</div>
+      <label class="rec"><input type="checkbox" id="recall"> Interrogami: copri definizioni e formule</label>
+    </div>
     <div class="legend">${legend()}</div>
-    <div class="scroll" style="display:flex;gap:6px;margin:-8px 0 24px">${c.sections.map(s => `<button class="btn" data-go="s-${s.code}" style="min-height:36px;padding:4px 10px;flex:none">${s.code}</button>`).join('')}</div>
     ${c.sections.map(s => `
-      <section class="secblock" id="s-${s.code}">
+      <section class="secblock" id="s-${s.code}" data-code="${s.code}">
         <div class="sec-h"><h2><span class="code">${s.code}</span>${s.title}</h2><span class="book">${c.part === 2 || !/^\d/.test(s.book) ? s.book : 'pp. ' + s.book}</span></div>
+        ${badge(s) ? `<p class="exbs">${badge(s)}</p>` : ''}
         <p class="sec-intro">${s.intro}</p>
+        ${F[s.code] ? F[s.code]() : ''}
         <div class="scroll">${s.html}</div>
-      </section>`).join('')}`;
+        <div class="sfoot">
+          <button class="btn sdone${APP.letta(s.code) ? ' on' : ''}" data-done="${s.code}">${APP.letta(s.code) ? '✓ Studiata' : 'Segna come studiata'}</button>
+          <details class="snote"${note[s.code] ? ' open' : ''}><summary>I miei appunti su ${s.code}</summary><textarea data-note="${s.code}" rows="3" placeholder="Scrivi qui quello che vuoi ricordarti: resta salvato in questo browser." aria-label="I miei appunti su ${s.code}"></textarea></details>
+        </div>
+      </section>`).join('')}
+    <div class="callout" style="margin-top:8px"><b>Hai finito il capitolo?</b> Prova il <a href="#cap-${c.n}-quiz">quiz</a> e le <a href="#cap-${c.n}-aperte">domande aperte</a>: quelle che sbagli tornano da sole nel <a href="#ripasso">ripasso</a>.</div>`;
+  pane.querySelectorAll('[data-note]').forEach(t => { t.value = note[t.dataset.note] || ''; t.addEventListener('input', () => { const x = store.get('note', {}); if (t.value.trim()) x[t.dataset.note] = t.value; else delete x[t.dataset.note]; store.set('note', x); }); });
   pane.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => document.getElementById(b.dataset.go).scrollIntoView({ behavior: 'smooth' })));
+  pane.querySelectorAll('.exb').forEach(a => a.addEventListener('click', () => store.set('etag', a.dataset.tag)));
+  pane.querySelectorAll('[data-done]').forEach(b => b.addEventListener('click', () => {
+    const k = b.dataset.done, on = APP.segna(k);
+    b.classList.toggle('on', on); b.textContent = on ? '✓ Studiata' : 'Segna come studiata';
+    pane.querySelector(`[data-go="s-${k}"]`).classList.toggle('fatta', on);
+  }));
+  const rc = pane.querySelector('#recall');
+  rc.addEventListener('change', () => { document.body.classList.toggle('recall', rc.checked); pane.querySelectorAll('.svela').forEach(x => x.classList.remove('svela')); });
+  pane.addEventListener('click', e => { if (!rc.checked) return; const b = e.target.closest('.box.def,.box.form,.cmp td'); if (b) b.classList.add('svela'); });
+  // evidenzia nella barra l'argomento che si sta leggendo
+  if ('IntersectionObserver' in window) {
+    const pills = {}; pane.querySelectorAll('.spills [data-go]').forEach(b => { pills[b.dataset.go] = b; });
+    const io = new IntersectionObserver(es => es.forEach(x => { if (x.isIntersecting) { Object.values(pills).forEach(b => b.classList.remove('qui')); pills[x.target.id].classList.add('qui'); store.set('last', { h: `#cap-${c.n}@${x.target.dataset.code}`, t: `${x.target.dataset.code} · ${strip(c.sections.find(s => s.code === x.target.dataset.code).title)}`, n: c.n }); } }), { rootMargin: '-25% 0px -65% 0px' });
+    pane.querySelectorAll('.secblock').forEach(s => io.observe(s));
+  }
 }
 
-function openQs(c, pane) {
-  const self = store.get('self', {});
-  const count = () => {
-    const v = c.open.map((_, i) => self[c.n + '-' + i]);
-    return `La sai: <b>${v.filter(x => x === 'y').length}</b> · da ripassare: <b>${v.filter(x => x === 'n').length}</b> · su ${c.open.length}`;
-  };
+/* scelta delle domande prima del quiz del capitolo */
+function quizSetup(c, pane) {
+  const all = c.quiz.map(q => Object.assign({ ch: c.n }, q)), st = store.get('qs', {});
+  const sb = all.filter(q => { const x = st[hid(q.q)]; return x && !x[2]; }), mai = all.filter(q => !st[hid(q.q)]);
+  const best = store.get('best', {})['cap-' + c.n];
+  if (!best && mai.length === all.length) return quiz(pane, all, { key: 'cap-' + c.n, back: `#cap-${c.n}` });
+  const opt = [['Tutte', all, 'cap-' + c.n], ['Da rifare', sb], ['Mai fatte', mai], ['10 a caso', shuffle(all).slice(0, 10)]].filter(x => x[1].length);
+  pane.innerHTML = `<div class="panel" style="max-width:820px"><h3>Quali domande?</h3>
+    <p class="muted">${best != null ? `Miglior risultato sul quiz completo: <b>${pct(best)}</b>. ` : ''}${all.length - mai.length} domande già viste su ${all.length}, ${sb.length} da rifare.</p>
+    <div class="btns">${opt.map(([t, l], i) => `<button class="btn${(sb.length ? t === 'Da rifare' : i === 0) ? ' solid' : ''}" data-i="${i}">${t} (${l.length})</button>`).join('')}</div></div>`;
+  pane.querySelectorAll('[data-i]').forEach(b => b.addEventListener('click', () => { const [, l, key] = opt[b.dataset.i]; quiz(pane, l, { key, back: `#cap-${c.n}` }); }));
+}
+
+/* domande aperte: elenco con autovalutazione, usato dai capitoli e dalla teoria d'esame. items = [{ q, r, meta }] */
+function aperte(pane, items, intro) {
+  const rate = store.get('rate', {});
+  const count = () => { const v = items.map(x => rate[hid(x.q)]); return `La sai: <b>${v.filter(x => x === 'y').length}</b> · da ripassare: <b>${v.filter(x => x === 'n').length}</b> · su ${items.length}`; };
   pane.innerHTML = `
-    <p class="lead" style="font-size:16px">Prova a rispondere a voce o per iscritto, poi apri la risposta modello: è breve, come va scritta all'esame. Segna se la sapevi.</p>
+    <p class="lead" style="font-size:16px">${intro}</p>
     <p class="muted" id="selfcount">${count()}</p>
-    <div class="list">${c.open.map((q, i) => {
-      const v = self[c.n + '-' + i];
-      return `<article class="qa"><h3><span class="num">${i + 1}.</span>${q.q}</h3>
+    <div class="list">${items.map((q, i) => {
+      const k = hid(q.q), v = rate[k];
+      return `${q.gruppo ? `<h2 style="margin:18px 0 0">${q.gruppo}</h2>` : ''}<article class="qa" id="o-${k}"><h3><span class="num">${i + 1}.</span>${q.q}</h3>${q.meta ? `<div class="meta">${q.meta}</div>` : ''}
         <details><summary>Mostra la risposta</summary><div class="ans">${q.r}</div></details>
-        <div class="self" data-k="${c.n}-${i}"><button class="y${v === 'y' ? ' on' : ''}" data-v="y">La so</button><button class="n${v === 'n' ? ' on' : ''}" data-v="n">Da ripassare</button></div>
+        <div class="self" data-k="${k}"><button class="y${v === 'y' ? ' on' : ''}" data-v="y">La so</button><button class="n${v === 'n' ? ' on' : ''}" data-v="n">Da ripassare</button></div>
       </article>`;
     }).join('')}</div>`;
   pane.querySelectorAll('.self').forEach(g => g.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
     const k = g.dataset.k, v = b.dataset.v;
-    self[k] = self[k] === v ? undefined : v;
-    store.set('self', self);
-    g.querySelectorAll('button').forEach(x => x.classList.toggle('on', x.dataset.v === self[k]));
+    if (rate[k] === v) delete rate[k]; else rate[k] = v;
+    store.set('rate', rate);
+    if (rate[k]) APP.srsVoto('o:' + k, v === 'y' ? 2 : 0);
+    g.querySelectorAll('button').forEach(x => x.classList.toggle('on', x.dataset.v === rate[k]));
     document.getElementById('selfcount').innerHTML = count();
   }));
 }
+const openQs = (c, pane) => aperte(pane, c.open, 'Prova a rispondere a voce o per iscritto, poi apri la risposta modello: è breve, come va scritta all\'esame. Quelle che segni «da ripassare» tornano nel <a href="#ripasso">ripasso</a>.');
 
 function exercises(c, pane) {
   pane.innerHTML = `
@@ -292,6 +273,7 @@ function quiz(box, questions, opt) {
     if (st.ans.length > st.i) return;
     const ok = o === q.a;
     st.ans.push({ ok, o });
+    APP.registra(q, ok);
     box.querySelectorAll('.opt').forEach(b => {
       b.disabled = true;
       const v = +b.dataset.o;
@@ -311,7 +293,7 @@ function quiz(box, questions, opt) {
       if (best[opt.key] == null || r > best[opt.key]) { best[opt.key] = r; store.set('best', best); }
     }
     if (opt.onFinish) opt.onFinish(ok, N);
-    const msg = r >= 0.9 ? 'Ottimo: il capitolo è sotto controllo.' : r >= 0.7 ? 'Buono: ripassa le spiegazioni delle risposte sbagliate.' : r >= 0.5 ? 'Da consolidare: rileggi gli schemi degli argomenti sbagliati e rifai gli errori.' : 'Da ripassare: rileggi il riassunto prima di riprovare.';
+    const msg = r >= 0.9 ? 'Ottimo: argomento sotto controllo.' : r >= 0.7 ? 'Buono: ripassa le spiegazioni delle risposte sbagliate.' : r >= 0.5 ? 'Da consolidare: rileggi gli schemi degli argomenti sbagliati e rifai gli errori.' : 'Da ripassare: rileggi gli appunti prima di riprovare.';
     const wrong = st.qs.filter((q, i) => !st.ans[i].ok);
     let breakdown = '';
     if (opt.mixed) {
@@ -330,11 +312,11 @@ function quiz(box, questions, opt) {
         <div class="btns">
           ${wrong.length ? '<button class="btn solid" id="redo">Rifai solo gli errori</button>' : ''}
           <button class="btn" id="again">Ricomincia da capo</button>
-          ${opt.back ? `<a class="btn" href="${opt.back}">Torna al riassunto</a>` : ''}
+          ${opt.back ? `<a class="btn" href="${opt.back}">Torna agli appunti</a>` : ''}
         </div>
       </div>
       ${breakdown}
-      ${wrong.length ? `<h2>Da rivedere</h2><div class="review">${wrong.map(q => {
+      ${wrong.length ? `<h2>Da rivedere</h2><p class="muted" style="margin-top:-6px">Queste domande tornano da sole nel <a href="#ripasso">ripasso</a>.</p><div class="review">${wrong.map(q => {
         const a = st.ans[st.qs.indexOf(q)];
         return `<div class="item">${opt.mixed ? `<span class="qtag">${chLabel(q.ch)}</span>` : ''}<p><b>${q.q}</b></p>
           <p style="color:var(--red)">Hai risposto: ${q.o[a.o]}</p><p style="color:var(--ok)">Corretta: ${q.o[q.a]}</p><p class="muted">${q.e}</p></div>`;
@@ -365,7 +347,7 @@ document.addEventListener('keydown', e => {
 
 /* ---------- simulazione ---------- */
 function simSetup() {
-  navOn('simulazione');
+  navOn('allenati');
   let n = 20, which = store.get('simpart', 1);
   setPage(`
     <h1>Simulazione a quiz</h1>
@@ -400,9 +382,13 @@ function formulario() {
     <h1>Formulario</h1>
     <p class="lead">Tutti gli indici e le equazioni degli schemi, con un esempio numerico e il capitolo di riferimento.</p>
     <input class="search" id="q" type="search" placeholder="Cerca un indice, es. ROE, rotazione, liquidità" aria-label="Cerca nel formulario">
+    <label class="rec" style="margin:0 0 14px"><input type="checkbox" id="recall"> Interrogami: copri le formule (tocca per scoprirle)</label>
     <div class="scroll"><table class="ftab"><thead><tr><th>Indice o equazione</th><th>Formula</th><th>Esempio</th><th>Cap.</th></tr></thead>
     ${D.formulario.map(g => `<tbody><tr class="grp"><th colspan="4">${g.g}</th></tr>${g.rows.map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td><td>${r[3]}</td></tr>`).join('')}</tbody>`).join('')}
     </table></div>`, 'Formulario');
+  const rc = document.getElementById('recall');
+  rc.addEventListener('change', () => { document.body.classList.toggle('recall', rc.checked); app.querySelectorAll('.svela').forEach(x => x.classList.remove('svela')); });
+  app.querySelector('.ftab').addEventListener('click', e => { const td = e.target.closest('td'); if (td) td.parentElement.classList.add('svela'); });
   document.getElementById('q').addEventListener('input', e => {
     const s = e.target.value.trim().toLowerCase();
     document.querySelectorAll('.ftab tbody').forEach(tb => {
@@ -449,9 +435,9 @@ function mappa() {
 }
 
 /* ---------- pagina dell'esame: come è fatto, metodo, prove passate, teoria, aula, prova casuale ---------- */
-const ESAME_TABS = [['', 'Come è fatto'], ['metodo', 'Metodo'], ['prove', 'Prove passate'], ['teoria', 'Teoria'], ['aula', 'In aula'], ['prova', 'Prova casuale'], ['genera', 'Generatore']];
+const ESAME_TABS = [['', 'Come è fatto'], ['metodo', 'Metodo'], ['prove', 'Prove passate'], ['teoria', 'Teoria'], ['aula', 'In aula'], ['prova', 'Prova a tempo'], ['genera', 'Generatore']];
 const thById = id => D.esame.teoria.find(t => t.id === id);
-const tagChips = tags => tags.map(t => `<span class="tchip">${D.esame.tags[t] || ({ strategia: 'Strategia (seconda parte)' })[t] || t}</span>`).join('');
+const tagChips = tags => tags.map(t => `<span class="tchip">${D.esame.tags[t] || ({ strategia: 'Strategia (seconda parte)', rendiconto: 'Rendiconto finanziario' })[t] || t}</span>`).join('');
 
 function usciteTeoria() {
   const u = {};
@@ -475,7 +461,7 @@ function esame(tab) {
   const counts = { prove: E.prove.length, teoria: E.teoria.length, aula: E.aula.length, metodo: E.metodo.length, genera: window.ESAGEN ? window.ESAGEN.tipi.length : 0 };
   const name = ESAME_TABS.find(t => t[0] === tab)[1];
   setPage(`
-    <div class="crumb"><a href="#home">Capitoli</a> › Esame</div>
+    <div class="crumb"><a href="#home">Studio</a> › Esame</div>
     <h1 style="margin-top:6px">Preparazione all'esame</h1>
     <nav class="tabs" aria-label="Sezioni dell'esame">${ESAME_TABS.map(([k, t]) => `<a class="tab${k === tab ? ' on' : ''}" href="#esame${k ? '-' + k : ''}">${t}${counts[k] ? `<small>${counts[k]}</small>` : ''}</a>`).join('')}</nav>
     <div id="pane"></div>`, 'Esame · ' + name);
@@ -504,7 +490,7 @@ function exIntro(pane) {
             <li><a href="#esame-metodo">Metodo</a>: le procedure per i ${E.metodo.length} tipi di esercizio, con le scritture che escono sempre.</li>
             <li><a href="#esame-prove">Prove passate</a>: rifai le ${N} prove senza guardare, poi confronta la soluzione.</li>
             <li><a href="#esame-teoria">Teoria</a>: le ${E.teoria.length} domande uscite, con la risposta modello; segna quelle che sai.</li>
-            <li><a href="#esame-prova">Prova casuale</a>: una prova nuova mescolando domande vere, a tempo.</li>
+            <li><a href="#esame-prova">Prova a tempo</a>: una prova vera o mescolata, con il cronometro e il voto che ti dai alla fine.</li>
           </ol>
           <p style="margin:10px 0 0">Per allenarti sui calcoli c'è il <a href="#esame-genera">generatore di esercizi</a>: numeri sempre nuovi, soluzione passo per passo e controllo delle risposte.</p>
         </div>
@@ -548,11 +534,13 @@ function exProve(pane) {
     const list = E.prove.map(p => {
       const its = p.items.map((it, i) => [it, i]).filter(([it]) => !tag || it.tags.includes(tag));
       if (!its.length) return '';
-      return `<section class="exam"><h2>${p.data}</h2>${p.nota ? `<p class="muted" style="margin:-6px 0 10px;font-size:14px">${p.nota}</p>` : ''}
+      const v = store.get('voti', []).filter(x => x.id === 'p:' + p.id).map(x => x.voto);
+      return `<section class="exam"><h2>${p.data}${v.length ? ` <span class="voto">miglior voto ${String(Math.max(...v)).replace('.', ',')}/30</span>` : ''}</h2><p style="margin:-4px 0 12px"><button class="btn" data-prova="p:${p.id}">Fai questa prova a tempo</button></p>${p.nota ? `<p class="muted" style="margin:-6px 0 10px;font-size:14px">${p.nota}</p>` : ''}
         <div class="list">${its.map(([it, i]) => itemHtml(it, i + 1)).join('')}</div></section>`;
     }).join('');
     pane.querySelector('#plist').innerHTML = list;
     pane.querySelectorAll('.chips button').forEach(b => b.classList.toggle('on', b.dataset.t === tag));
+    pane.querySelectorAll('[data-prova]').forEach(b => b.addEventListener('click', () => APP.avviaProva(b.dataset.prova)));
   };
   pane.innerHTML = `<p class="lead" style="font-size:16px">Le tracce sono riscritte con parole nostre, con gli stessi dati; ogni esercizio ha la soluzione passo per passo, ogni domanda di teoria la risposta modello. Quando il testo è ambiguo o i dati non quadrano, la soluzione lo dice e mostra le alternative.</p>
     <div class="chips" role="group" aria-label="Filtra per argomento"><button data-t="">Tutte</button>${Object.keys(E.tags).filter(t => used.has(t)).map(t => `<button data-t="${t}">${E.tags[t]}</button>`).join('')}</div>
@@ -562,26 +550,14 @@ function exProve(pane) {
 }
 
 function exTeoria(pane) {
-  const E = D.esame, u = usciteTeoria(), self = store.get('eself', {});
-  const T = E.teoria.slice().sort((a, b) => (u[b.id] || []).length - (u[a.id] || []).length);
-  const count = () => `La sai: <b>${T.filter(t => self[t.id] === 'y').length}</b> · da ripassare: <b>${T.filter(t => self[t.id] === 'n').length}</b> · su ${T.length}`;
-  pane.innerHTML = `<p class="lead" style="font-size:16px">Le domande di teoria uscite, dalla più frequente. La risposta modello è scritta come andrebbe scritta all'esame: definizione, come funziona, un esempio, le conseguenze.</p>
-    <p class="muted" id="selfcount">${count()}</p>
-    <div class="list">${T.map((t, i) => {
-      const d = u[t.id] || [], v = self[t.id];
-      return `<article class="qa"><h3><span class="num">${i + 1}.</span>${t.q}</h3>
-        <div class="meta">${d.length ? `Uscita ${d.length === 1 ? 'una volta' : d.length + ' volte'}: ${d.join(', ')}` : 'Collegata agli esercizi'} · <a href="#cap-${t.cap}">${chLabel(t.cap)}</a></div>
-        <details><summary>Mostra la risposta modello</summary><div class="ans">${t.r}</div></details>
-        <div class="self" data-k="${t.id}"><button class="y${v === 'y' ? ' on' : ''}" data-v="y">La so</button><button class="n${v === 'n' ? ' on' : ''}" data-v="n">Da ripassare</button></div></article>`;
-    }).join('')}</div>`;
-  pane.querySelectorAll('.self').forEach(g => g.addEventListener('click', e => {
-    const b = e.target.closest('button'); if (!b) return;
-    const k = g.dataset.k, v = b.dataset.v;
-    self[k] = self[k] === v ? undefined : v;
-    store.set('eself', self);
-    g.querySelectorAll('button').forEach(x => x.classList.toggle('on', x.dataset.v === self[k]));
-    document.getElementById('selfcount').innerHTML = count();
-  }));
+  const E = D.esame, u = usciteTeoria();
+  const T = E.teoria.slice().sort((a, b) => (u[b.id] || []).length - (u[a.id] || []).length).map((t, i) => {
+    const d = u[t.id] || [];
+    return { q: t.q, r: t.r, gruppo: i ? '' : 'Bilancio: le domande uscite', meta: `${d.length ? `Uscita ${d.length === 1 ? 'una volta' : d.length + ' volte'}: ${d.join(', ')}` : 'Collegata agli esercizi'} · <a href="#cap-${t.cap}">${chLabel(t.cap)}</a>` };
+  });
+  const S = part(2).flatMap(c => c.open.map(o => ({ q: o.q, r: o.r, meta: `Mai uscita finora, ma è nel programma · <a href="#cap-${c.n}">${c.label}</a>` })));
+  if (S.length) S[0].gruppo = 'Strategia: le domande che potrebbero uscire';
+  aperte(pane, T.concat(S), 'Prima le domande di teoria uscite, dalla più frequente; poi quelle di strategia. La risposta modello è scritta come andrebbe scritta all\'esame: definizione, come funziona, un esempio, le conseguenze.');
 }
 
 function exAula(pane) {
@@ -589,37 +565,7 @@ function exAula(pane) {
     <div class="list">${D.esame.aula.map((it, i) => itemHtml(it, i + 1)).join('')}</div>`;
 }
 
-function exProva(pane) {
-  const E = D.esame;
-  const pool = [];
-  E.prove.forEach(p => p.items.forEach(it => { if (it.k === 'es') pool.push([it, 'Dalla prova del ' + p.data]); }));
-  E.aula.forEach(it => pool.push([it, 'Dalle esercitazioni in aula']));
-  (E.extra || []).forEach(it => pool.push([it, it.src]));
-  const slots = [['indici', 'sp'], ['scritture', 'crediti'], ['cespiti', 'rimanenze'], ['ce']];
-  const make = () => {
-    const used = new Set(), out = [];
-    slots.forEach(s => {
-      const c = shuffle(pool.filter(([it]) => !used.has(it) && it.tags.some(t => s.includes(t))));
-      if (c.length) { used.add(c[0][0]); out.push(c[0]); }
-    });
-    const u = usciteTeoria();
-    shuffle(E.teoria).slice(0, 2).forEach(t => out.push([{ k: 'th', ref: t.id, tags: t.tags, t: t.q }, u[t.id] ? 'Uscita il ' + u[t.id].join(', ') : '']));
-    return out;
-  };
-  const draw = () => {
-    if (tick) { clearInterval(tick); tick = null; }
-    const items = make(), t0 = Date.now();
-    pane.querySelector('#pbox').innerHTML = `<div class="ptop"><span><b>${items.length} domande</b> · tempo consigliato 90 minuti</span><span class="clock" id="clock">0:00</span></div>
-      <div class="list">${items.map(([it, src], i) => itemHtml(it, i + 1, src)).join('')}</div>`;
-    const clock = pane.querySelector('#clock');
-    tick = setInterval(() => { const s = Math.floor((Date.now() - t0) / 1000); clock.textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; clock.classList.toggle('late', s > 5400); }, 1000);
-  };
-  pane.innerHTML = `<p class="lead" style="font-size:16px">Una prova nuova ogni volta: un esercizio sugli indici o sullo stato patrimoniale, uno sulle scritture, uno su immobilizzazioni o rimanenze, uno sul conto economico e due domande di teoria, pescati dalle prove vere, dalle esercitazioni in aula e dagli esercizi dei capitoli. Scrivi le risposte su carta, poi apri le soluzioni.</p>
-    <div class="btns" style="margin-bottom:18px"><button class="btn solid" id="gen">Genera un'altra prova</button></div>
-    <div id="pbox"></div>`;
-  pane.querySelector('#gen').addEventListener('click', draw);
-  draw();
-}
+const exProva = pane => APP.exProva(pane);
 
 function exGenera(pane) {
   const G = window.ESAGEN;
@@ -662,6 +608,7 @@ function exGenera(pane) {
         checked = true;
         st.n++; st.ok += ok; st.tot += cur.ans.length;
         store.set('gstat', st);
+        APP.attivo('e');
         pane.querySelector('#gstat').innerHTML = stat();
       }
     });
@@ -678,22 +625,24 @@ function exGenera(pane) {
 /* ---------- instradamento sull'hash (#home, #cap-3, #cap-3-quiz, #simulazione…) ---------- */
 function route() {
   const h = decodeURIComponent(location.hash.slice(1)) || 'home';
+  if (APP.prima) APP.prima();
+  for (const [re, f] of APP.rotte) { const m = h.match(re); if (m) { f(m); if (APP.dopo) APP.dopo(); return; } }
   const m = h.match(/^cap-(S?\d+)(?:-(quiz|aperte|esercizi))?(?:@(S?\d+[A-Z]))?$/);
   if (m && OLD[m[1]]) { location.replace('#cap-' + OLD[m[1]] + (m[2] ? '-' + m[2] : '')); return; }
   if (m) {
     chapter(m[1], m[2] || 'riassunto');
     const el = m[3] && document.getElementById('s-' + m[3]);
     if (el) requestAnimationFrame(() => el.scrollIntoView({ block: 'start' }));
+    if (APP.dopo) requestAnimationFrame(APP.dopo);
     return;
   }
   const e = h.match(/^esame(?:-(metodo|prove|teoria|aula|prova|genera))?$/);
-  if (e) return esame(e[1] || '');
+  if (e) { esame(e[1] || ''); if (APP.dopo) APP.dopo(); return; }
   if (h === 'simulazione') return simSetup();
-  if (h === 'formulario') return formulario();
+  if (h === 'formulario') { formulario(); if (APP.dopo) APP.dopo(); return; }
   if (h === 'mappa') return mappa();
-  home();
+  location.replace('#home');
 }
-window.addEventListener('hashchange', route);
-if (D && D.chapters) route();
-else app.innerHTML = '<p class="loading">Non trovo i dati (assets/data.js).</p>';
+window.APP = Object.assign(APP, { D, app, store, strip, hid, pct, shuffle, chap, part, chLabel, plural, setPage, navOn, quiz, itemHtml, thById, tagChips, usciteTeoria, freq, countdownPanel, startCountdown, cdTarget, appello, route });
+if (!D || !D.chapters) app.innerHTML = '<p class="loading">Non trovo i dati (assets/data.js).</p>';
 }

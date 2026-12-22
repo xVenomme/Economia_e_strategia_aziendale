@@ -5,23 +5,29 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Economia e Strategia Aziendale</title>
 <meta name="description" content="Riassunti, quiz, domande aperte, esercizi e prove d'esame svolte per Economia e Strategia Aziendale: il bilancio (Anthony, Hawkins, Macrì, Merchant) e la gestione strategica (Caroli).">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Lora:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="assets/icona.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="assets/icona-192.png">
+<meta name="theme-color" content="#1f3a5f">
+<link rel="preload" href="assets/font/inter.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/style.css?v=20261222">
 <script>try{var t=JSON.parse(localStorage.getItem('esa:theme'));if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script>
 </head>
 <body>
+<a class="salta" href="#app" onclick="document.getElementById('app').focus();return false">Vai al contenuto</a>
 <header class="top">
   <div class="top-in">
     <a class="brand" href="#home"><span class="brand-mark">D|A</span><span>Economia e Strategia Aziendale</span></a>
     <nav class="nav" aria-label="Sezioni">
-      <a href="#home" data-nav="home">Capitoli</a>
+      <a href="#home" data-nav="home">Studio</a>
+      <a href="#ripasso" data-nav="ripasso">Ripasso</a>
+      <a href="#allenati" data-nav="allenati">Allenati</a>
       <a href="#esame" data-nav="esame">Esame</a>
-      <a href="#simulazione" data-nav="simulazione">Simulazione</a>
       <a href="#formulario" data-nav="formulario">Formulario</a>
       <a href="#mappa" data-nav="mappa">Mappa</a>
+      <a href="#progressi" data-nav="progressi">Progressi</a>
     </nav>
+    <button class="theme cercab" type="button" data-cerca aria-label="Cerca nel sito" title="Cerca (tasto / oppure Ctrl K)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg></button>
     <button class="theme" id="theme" type="button" aria-label="Cambia tema"></button>
   </div>
 </header>
@@ -33,8 +39,14 @@
     Basato su R. Anthony, D. F. Hawkins, D. Macrì, K. A. Merchant, <i>Il Bilancio</i>, McGraw-Hill, e su M. Caroli, <i>Economia e gestione sostenibile delle imprese</i>, McGraw-Hill, con le slide delle lezioni. Appunti, domande ed esercizi sono materiale di studio originale; i numeri degli esempi del bilancio sono quelli del libro, le tracce d'esame sono riscritte mantenendo i dati.
   </div>
 </footer>
-<script src="assets/data.js"></script>
-<script src="assets/gen.js"></script>
-<script src="assets/app.js"></script>
+<nav class="bnav" aria-label="Sezioni principali"><a href="#home" data-nav="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 21H20v-3"/></svg><span>Studio</span></a><a href="#ripasso" data-nav="ripasso"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 0 1 14-5.3L20 9"/><path d="M20 4v5h-5"/><path d="M20 12a8 8 0 0 1-14 5.3L4 15"/><path d="M4 20v-5h5"/></svg><span>Ripasso</span></a><a href="#allenati" data-nav="allenati"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13 7l4 4"/></svg><span>Allenati</span></a><a href="#esame" data-nav="esame"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M9.5 13.5l2 2 4-4.5"/></svg><span>Esame</span></a><a href="#altro" data-nav="altro formulario mappa progressi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span>Altro</span></a></nav>
+<script src="assets/data.js?v=20261222"></script>
+<script src="assets/extra.js?v=20261222"></script>
+<script src="assets/gen.js?v=20261222"></script>
+<script src="assets/figure.js?v=20261222"></script>
+<script src="assets/scritture.js?v=20261222"></script>
+<script src="assets/lab.js?v=20261222"></script>
+<script src="assets/app.js?v=20261222"></script>
+<script src="assets/studio.js?v=20261222"></script>
 </body>
 </html>

@@ -502,6 +502,50 @@ function gCosti() {
 }
 
 /* ---------- catalogo, generazione e controllo delle risposte ---------- */
+/* ================================================================ rendiconto finanziario con il metodo indiretto */
+function gRendiconto() {
+  const k = pick([1, 10, 100]);
+  const U = ri(60, 400, 5) * k, AM = ri(20, 150, 5) * k, dC = ri(-12, 20) * 5 * k, dR = ri(-10, 16) * 5 * k, dF = ri(-10, 18) * 5 * k;
+  if (!dC || !dR || !dF) return null;
+  const TFR0 = ri(20, 80, 5) * k, qT = ri(6, 20) * k, pT = ri(2, 12) * k, TFR1 = TFR0 + qT - pT;
+  const costo = ri(8, 30) * 5 * k, fondo = rd(costo * rf(0.3, 0.8), k), netto = costo - fondo, prezzo = netto + ri(-4, 8) * k;
+  if (prezzo <= 0 || prezzo === netto) return null;
+  const plus = prezzo - netto, I0 = ri(40, 120) * 10 * k, acq = ri(10, 60) * 5 * k, I1 = I0 + acq - costo;
+  const mut = ri(4, 30) * 5 * k, rimb = ri(2, 20) * 5 * k, div = rd(U * rf(0.1, 0.5), 5 * k), R0 = ri(30, 120) * 5 * k, R1 = R0 + U - div;
+  if (qT === pT || div <= 0 || I1 <= 0) return null;
+  const FG = U + AM - plus - dC - dR + dF + qT - pT, FI = -acq + prezzo, FF = mut - rimb - div, dK = FG + FI + FF, C0 = ri(20, 80) * 5 * k, C1 = C0 + dK;
+  if (C1 <= 0) return null;
+  const s = (x, su, giu) => (x > 0 ? su : giu) + ' di ' + e(Math.abs(x));
+  return {
+    t: 'Rendiconto finanziario con il metodo indiretto', tags: ['rendiconto'],
+    text: `Nell'esercizio un'impresa ha un utile netto di ${e(U)} e ammortamenti per ${e(AM)}. Rispetto all'anno prima: crediti verso clienti ${s(dC, 'in aumento', 'in diminuzione')}; rimanenze ${s(dR, 'in aumento', 'in diminuzione')}; debiti verso fornitori ${s(dF, 'in aumento', 'in diminuzione')}. Il TFR passa da ${e(TFR0)} a ${e(TFR1)}, con una quota di competenza dell'anno di ${e(qT)}. Gli impianti al costo storico passano da ${e(I0)} a ${e(I1)}; nell'anno si è venduto in contanti a ${e(prezzo)} un impianto costato ${e(costo)} e ammortizzato per ${e(fondo)}. Si è acceso un mutuo di ${e(mut)} e se ne è rimborsato un altro per ${e(rimb)}. Le riserve di utili passano da ${e(R0)} a ${e(R1)} (dividendi tutti pagati nell'anno). La cassa iniziale è ${e(C0)}. Prepara il rendiconto finanziario e trova la cassa finale.`,
+    sol: `<b>Prima i dati nascosti.</b><br>${plus > 0 ? 'Plusvalenza' : 'Minusvalenza'} = ${e(prezzo)} − (${e(costo)} − ${e(fondo)}) = ${b(e(plus))}.<br>` +
+      `TFR pagato = ${e(TFR0)} + ${e(qT)} − ${e(TFR1)} = ${b(e(pT))}.<br>Acquisti di impianti = ${e(I1)} − ${e(I0)} + ${e(costo)} = ${b(e(acq))} (la vendita ha tolto ${e(costo)} dal costo storico).<br>` +
+      `Dividendi = ${e(R0)} + ${e(U)} − ${e(R1)} = ${b(e(div))}.` +
+      conto([['Utile netto', U], ['Ammortamenti (costo senza uscita di cassa)', AM], [plus > 0 ? 'Plusvalenza (si toglie: l\'incasso è negli investimenti)' : 'Minusvalenza (si riaggiunge)', -plus], [dC > 0 ? 'Aumento dei crediti' : 'Diminuzione dei crediti', -dC], [dR > 0 ? 'Aumento delle rimanenze' : 'Diminuzione delle rimanenze', -dR], [dF > 0 ? 'Aumento dei debiti verso fornitori' : 'Diminuzione dei debiti verso fornitori', dF], ['Quota TFR dell\'anno', qT], ['TFR pagato', -pT], ['= Flusso della gestione corrente', FG], ['Acquisto di impianti', -acq], ['Vendita dell\'impianto (prezzo incassato)', prezzo], ['= Flusso degli investimenti', FI], ['Nuovo mutuo', mut], ['Rimborso del mutuo', -rimb], ['Dividendi pagati', -div], ['= Flusso dei finanziamenti', FF], ['= Variazione della cassa', dK]]) +
+      `Cassa finale = ${e(C0)} ${sg(dK)} = ${b(e(C1))}.<br>Liquidità del reddito = ${e(FG)} / ${e(U)} = ${x2(FG / U)}: ${FG > U ? 'l\'utile si trasforma tutto in cassa (reddito di buona qualità)' : 'una parte dell\'utile non è diventata cassa'}.`,
+    ans: [{ l: 'Flusso della gestione corrente', v: FG, u: '€' }, { l: 'Flusso degli investimenti', v: FI, u: '€' }, { l: 'Flusso dei finanziamenti', v: FF, u: '€' }, { l: 'Cassa finale', v: C1, u: '€' }],
+  };
+}
+
+/* ================================================================ commesse pluriennali */
+function gCommesse() {
+  const C = ri(4, 40) * 50000, m = pick([0.1, 0.125, 0.15, 0.2, 0.25]), R = Math.round(C * (1 + m)), U = R - C;
+  const a1 = ri(3, 9) * 5, a2 = ri(4, 10) * 5, a3 = 100 - a1 - a2;
+  if (a3 < 10) return null;
+  const q = [a1, a2, a3].map(x => x / 100), c = q.map(x => x * C), r = q.map(x => x * R), u = q.map(x => x * U);
+  const i1 = rd(R * rf(0.1, 0.3), 1000), i2 = rd(R * rf(0.3, 0.5), 1000);
+  return {
+    t: 'Commessa pluriennale: percentuale di completamento o contratto completato', tags: ['commesse'],
+    text: `Un'impresa costruisce un capannone in tre anni. Prezzo pattuito ${e(R)}, costi totali stimati ${e(C)}. I costi sostenuti sono ${e(c[0])} il primo anno, ${e(c[1])} il secondo e ${e(c[2])} il terzo. Il cliente paga ${e(i1)} il primo anno, ${e(i2)} il secondo e il resto alla consegna. Calcola ricavi, costi e utile di ogni anno con la percentuale di completamento e con il contratto completato.`,
+    sol: `Avanzamento = costi dell'anno / costi totali: ${e(c[0])} / ${e(C)} = ${p(q[0], 0)} · ${p(q[1], 0)} · ${p(q[2], 0)}.` +
+      tab(['Percentuale di completamento', 'Anno 1', 'Anno 2', 'Anno 3', 'Totale'], [['Ricavi', ...r.map(e), e(R)], ['Costi', ...c.map(e), e(C)], [b('Utile'), ...u.map(x => b(e(x))), b(e(U))]], 'mtab nums') +
+      tab(['Contratto completato', 'Anno 1', 'Anno 2', 'Anno 3', 'Totale'], [['Ricavi', '0', '0', e(R), e(R)], ['Costi', '0', '0', e(C), e(C)], [b('Utile'), b('0'), b('0'), b(e(U)), b(e(U))]], 'mtab nums') +
+      `Con il contratto completato i costi dei primi due anni (${e(c[0])} e poi ${e(c[0] + c[1])} in tutto) restano tra le attività come lavori in corso.<br>L'utile totale è lo stesso, ${b(e(U))}: cambia solo come si divide negli anni. Gli incassi non c'entrano con il ricavo: sono un dato messo lì per confondere.`,
+    ans: [{ l: 'Ricavi anno 1 (% di completamento)', v: r[0], u: '€' }, { l: 'Utile anno 1 (% di completamento)', v: u[0], u: '€' }, { l: 'Utile anno 2 (% di completamento)', v: u[1], u: '€' }, { l: 'Utile anno 3 (contratto completato)', v: U, u: '€' }, { l: 'Lavori in corso a fine anno 2 (contratto completato)', v: c[0] + c[1], u: '€' }],
+  };
+}
+
 const TIPI = [
   ['ritroso', 'Dal ROE allo stato patrimoniale', gRitroso],
   ['roe', 'ROE, ROCE e liquidità', gRoeRoce],
@@ -520,6 +564,8 @@ const TIPI = [
   ['van', 'Strategia · VAN di un progetto', gVAN],
   ['eva', 'Strategia · EVA', gEVA],
   ['costi', 'Strategia · Struttura dei costi', gCosti],
+  ['rendiconto', 'Rendiconto finanziario', gRendiconto],
+  ['commesse', 'Commesse pluriennali', gCommesse],
 ];
 
 function genera(id) {
